@@ -51,11 +51,13 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.1", page)
+        self.assertIn("Draft v0.2", page)
         self.assertIn('<time datetime="2026-12-30">December 30, 2026</time>', page)
         self.assertEqual(page.count("<h2>"), 4)
         for phrase in ("Search terms", "Results", "Public record", "seven days",
-                       "What we propose", "mailto:support@lifespan.io"):
+                       "What we propose", "mailto:support@lifespan.io", "Open source.",
+                       "blob/main/REVIEW.md", "blob/main/VERIFY.md", "mcp.longevityswarm.com/data.json",
+                       "what the servers report", "temporary copy", "fictional accounts"):
             self.assertIn(phrase, page)
         self.assertNotRegex(page, r"(?i)<(script|form|iframe)\b")
         self.assertIn("@font-face", self.get("/security.css"))
