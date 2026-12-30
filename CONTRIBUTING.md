@@ -20,6 +20,6 @@ The tests use loopback servers, a simulated mail transport and a simulated GitHu
 
 ## Prepare a release
 
-Stage reviewed code first. Run `python -B tools/lists.py` to refresh both source inventories and RELEASE.json. Inspect and commit the changes. Check a clean clone with `python -B tools/verify.py --offline`. A deployment uses the corresponding service directory plus its deployment metadata. Keep host settings outside this repository. Review [what the verifier covers](VERIFY.md) before requesting an independent check.
+Stage reviewed code first. Run `python -B tools/lists.py` to refresh both source inventories and RELEASE.json. For a website-only release, use `python -B tools/lists.py --reuse service` to retain the unchanged service revision. Inspect and commit the changes. Check a clean clone with `python -B tools/verify.py --offline`. A deployment uses the corresponding service directory plus its deployment metadata. Keep host settings outside this repository. Review [what the verifier covers](VERIFY.md) before requesting an independent check.
 
 Research donations happen through the Swarm. See [data rights](DATA-LICENSE.md) and use [private reporting](SECURITY.md) for security issues.

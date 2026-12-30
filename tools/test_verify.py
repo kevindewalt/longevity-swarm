@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+from verify import release_commit
 
 from verify import calculated, check, included, ROOT, SERVICES
 
@@ -20,6 +22,16 @@ class Verification(unittest.TestCase):
             for field in row:
                 with self.assertRaises(SystemExit):
                     check(dict(row, **{field:"changed"}), "service", "1"*40, digest, 1)
+
+    def test_reuse_requires_identical_git_tree(self):
+        head, pin = "1"*40, "2"*40
+        self.assertEqual(release_commit("website", head, None), head)
+        with patch("verify.git", side_effect=["same", "same", "old", "changed"]):
+            self.assertEqual(release_commit("service", head, pin), pin)
+            with self.assertRaises(SystemExit):
+                release_commit("service", head, pin)
+        with self.assertRaises(SystemExit):
+            release_commit("service", head, "main")
 
     def test_new_paths(self):
         for name in SERVICES:

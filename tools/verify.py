@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import subprocess
 from urllib.request import urlopen
 
@@ -35,6 +36,20 @@ def calculated(component, paths):
     return sha256(json.dumps(files, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
+def release_commit(component, head, pin):
+    """An unchanged component may still run its last public release."""
+    if pin is None:
+        return head
+    if not isinstance(pin, str) or not re.fullmatch("[0-9a-f]{40}", pin):
+        raise SystemExit("Invalid component revision for " + component)
+    try:
+        if git("rev-parse", pin + ":" + component) == git("rev-parse", head + ":" + component):
+            return pin
+    except subprocess.CalledProcessError:
+        raise SystemExit("Missing release history. Use a full clone.")
+    raise SystemExit("Different source at the pinned revision for " + component)
+
+
 def check(row, component, commit, digest, count):
     expected = dict(schema=1, component=component, commit=commit, source_sha256=digest, files=count)
     for field, value in expected.items():
@@ -65,15 +80,17 @@ def main():
         if not paths or listed != paths:
             raise SystemExit('Incomplete source list for '+component)
         digest = calculated(component, paths)
-        if release.get(component) != dict(files=len(paths),source_sha256=digest):
+        entry = release[component].copy()
+        revision = release_commit(component, commit, entry.pop("source_commit", None))
+        if entry != dict(files=len(paths),source_sha256=digest):
             raise SystemExit("Source differs from RELEASE.json for "+component)
-        print(component, len(paths), digest)
+        print(component, len(paths), digest, 'public revision', revision)
         if not args.offline:
             with urlopen(origin+'/version', timeout=20) as response:
                 if response.geturl() != origin+'/version':
                     raise SystemExit('Unexpected redirect')
                 report = json.load(response)
-            check(report, component, commit, digest, len(paths))
+            check(report, component, revision, digest, len(paths))
             for url, file in public[component].items():
                 with urlopen(origin+url, timeout=25) as response:
                     if response.geturl() != origin+url or response.read() != (ROOT/component/file).read_bytes():

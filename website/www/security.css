@@ -15,6 +15,9 @@ h2~h2{border-top:1px solid var(--line);padding-top:36px}
 a{text-underline-offset:.22em;overflow-wrap:anywhere}
 a:focus-visible{outline:3px solid #ff37ce;outline-offset:4px}
 a:hover{color:white}
+ol{padding-left:1.4rem;margin:1.35rem 0 0}
+ol li::marker{font-weight:640}
+ol li{break-inside:avoid}
 ul{padding-left:1.1rem}
 li{padding-left:.24rem;margin:.7em 0}
 li::marker{color:var(--ice)}

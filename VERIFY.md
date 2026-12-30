@@ -4,9 +4,9 @@ You can check three pieces of evidence separately. GitHub identifies a specific 
 
 ## Check without installing the Swarm
 
-Open the [research service report](https://mcp.longevityswarm.com/version) and the [website report](https://longevityswarm.com/version). Compare their public commit with the full GitHub revision you intend to review. Check each hash against its entry in [RELEASE.json](RELEASE.json). The two components have different hashes.
+Open the [research service report](https://mcp.longevityswarm.com/version) and the [website report](https://longevityswarm.com/version). Check each hash against [RELEASE.json](RELEASE.json). The expected commit is the release revision unless the component lists a specific `source_commit`. For example, a website update can leave the research service running its previous revision. The verifier checks that the entire component directory is identical at both revisions and that the live report names the exact expected commit.
 
-For an independent calculation, clone this repository, check out the reviewed revision and run the following from the root. The verifier needs Git and Python 3.12. It uses no login or API key.
+For an independent calculation, use a full Git clone of this repository, check out the reviewed revision and run the following from the root. The verifier needs Git and Python 3.12. It uses no login or API key.
 
 ```sh
 git rev-parse HEAD
