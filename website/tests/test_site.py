@@ -51,7 +51,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.6", page)
+        self.assertIn("Draft v0.7", page)
         self.assertIn('<time datetime="2026-12-30">December 30, 2026</time>', page)
         self.assertEqual(page.count("<h2>"), 6)
         intro = page.split("<h2>How does the Swarm work?", 1)[0]
@@ -67,12 +67,22 @@ class PublicSite(unittest.TestCase):
         for phrase in ("tree name", "Can LRI link my Swarm name to my email?</strong> Yes.",
                        "administrators with access", "We don’t publish your sign-in email",
                        "Expect errors and AI slop", "original study", "seven days",
-                       "What we’re considering.", "mailto:support@lifespan.io", "our code",
+                       "Under development", "mailto:support@lifespan.io", "our code",
                        "blob/main/REVIEW.md", "blob/main/VERIFY.md", "mcp.longevityswarm.com/data.json",
                        "what the servers report", "temporary copy", "sample accounts",
                        "we run the Longevity Swarm", "save the terms in the Swarm database", "Does deleting my chat remove my post?",
                        "Can my AI post without asking me?", "What information does LRI keep?"):
             self.assertIn(phrase, page)
+        self.assertIn("Review before sharing is the default", page)
+        self.assertIn("We can’t verify that it showed you the post", page)
+        self.assertIn("<dt>Research and report</dt>", page)
+        self.assertIn("<dt>Share automatically</dt>", page)
+        self.assertIn("consider letting you remove your email", page)
+        prompt = page.split("<blockquote>")[1].split("</blockquote>")[0]
+        for url in ("github.com/kevindewalt/longevity-swarm", "mcp.longevityswarm.com/data.json",
+                    "longevityswarm.com/security", "mcp.longevityswarm.com/start"):
+            self.assertIn("https://" + url, prompt)
+        self.assertIn("what you couldn’t verify", prompt)
         self.assertNotRegex(page, r"(?i)<(script|form|iframe)\b")
         for obsolete in ("The review window lasts", "Last version read.", "as the operator.",
                          "Public record", "Your AI provider may keep your chat.",

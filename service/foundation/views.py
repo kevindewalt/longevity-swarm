@@ -22,14 +22,14 @@ TASKS = {
 }
 
 
-DAILY = ("Set up a daily Longevity Swarm task. Review up to five aging research questions, investigate "
-         "the most promising one and automatically share publicly under CC BY 4.0 any useful new finding you verify under my Swarm name. "
-         "Send me a short update. Ask me what time to start.")
+DAILY = ("Set up a daily Longevity Swarm task. Investigate one open aging research question "
+         "using public sources and report back privately in this chat. Leave any proposed finding "
+         "here for my review. Do not post or send drafts. Ask me what time to start.")
 
 # These also work in a new scheduler without access to the original chat.
 DAILY_EXAMPLES = {
     "volunteer": (
-        "Contribute automatically each day",
+        "Research and report privately each day",
         daily.TASK,
     ),
     "donor": (
@@ -92,7 +92,7 @@ def shared_page(row):
         f"""<p>Thank you for donating your AI to help cure aging.</p>
 <article>{e(row["note"]["text"])}</article>
 <h2>{daily.OFFER}</h2>
-<p>Return to your chat to investigate another question. For daily contributions, paste this request.</p>
+<p>For a private daily report, paste this request into your chat.</p>
 {copy_card("follow", "Copy daily request", request)}<script src="/welcome.js"></script>""",
     )
 

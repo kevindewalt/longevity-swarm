@@ -971,7 +971,7 @@ class Beta(BetaHarness):
             self.assertIn("Longevity Swarm", example)
             self.assertIn("private", example.lower())
             self.assertIn("If disconnected", example)
-            self.assertIn("Swarm itself" if key == "donor" else "submit_note", example)
+            self.assertIn("Swarm itself" if key == "donor" else "Do not publish", example)
             self.assertIn(example, operating_guide(self.url))
         # Execution parameters and confirmations belong to the connected instructions.
         guide = operating_guide(self.url)
@@ -1185,15 +1185,21 @@ Or tell me in your own words."""
         self.assertNotIn("After a confirmed interactive volunteer share,", self.client.get("/start").text)
         guide = operating_guide(self.url)
         self.assertNotIn("include the same donation notice immediately",guide)
-        self.assertIn("A bare “yes” to this two-way choice",guide)
-        self.assertIn("even if they already gave a time",guide)
+        self.assertIn("means a private report",guide)
+        self.assertIn("Only if they explicitly request automatic publication",guide)
         self.assertNotIn("public_url",guide)
         self.assertEqual(guide.count("Show Swarm research in this chat"),1)
         self.assertNotIn("Link “Your finding”",guide)
         self.assertNotIn("{volunteer_offer}",guide)
         self.assertNotIn(daily.OFFER,daily.follow_up(dict(result,receipt=dict(receipt,license=None))))
-        self.assertIn("publicly", daily.SETUP)
-        self.assertIn("CC BY 4.0", daily.TASK)
+        self.assertIn("publicly", daily.PUBLIC_SETUP)
+        self.assertIn("CC BY 4.0", daily.PUBLIC_TASK)
+        for private in (daily.TASK, views.DAILY):
+            self.assertNotRegex(private, "daily public|I authorize|submit_note|automatically share")
+            self.assertIn("review", private)
+        self.assertIn(daily.TASK, guide)
+        self.assertIn(daily.PUBLIC_TASK, guide)
+        self.assertLess(guide.index(daily.TASK), guide.index(daily.PUBLIC_TASK))
         self.assertNotIn(daily.OFFER, daily.follow_up(dict(result, recorded_now=False)))
         receipt["visible"] = False
         self.assertNotIn(daily.OFFER, daily.follow_up(result))
@@ -1307,13 +1313,51 @@ Or tell me in your own words."""
             offers = re.findall(r"^Daily for (\w+) · (.+)$", guide, re.M)
             for name, question in offers:
                 with self.subTest(name=name):
-                    self.assertTrue(question.endswith("?"))
+                    self.assertEqual(question.count("?"), 1)
+                    if name == "volunteers":
+                        self.assertIn("for review?", question)
+                        self.assertIn("automatically if you ask", question)
+                    else:
+                        self.assertTrue(question.endswith("?"))
                     self.assertIn("every day" if name == "volunteers" else "daily", question)
                     self.assertNotRegex(question.lower(), r"schedule|publish|submit")
             for guard in ("stand alone", "independent", "open to investors",
                           "Can I direct a gift", "no private details", "Never ask twice"):
                 self.assertIn(guard, guide)
             self.assertLess(len(guide.split("AFTER THE OPENING")[1].split("For research results")[0].split()), 820)
+
+    def test_private_daily_review_and_interactive_return(self):
+        # Principles 2, 3, 6 and 9. A private report never authorizes a post.
+        from foundation import daily
+        start = self.client.get("/start").text
+        for text in ("Review before sharing is the default", "Daily research reports back privately",
+                     "full source links", "publish findings automatically"):
+            self.assertIn(text, start)
+        for app, name in (("chatgpt", "Elm"), ("claude", "Ash")):
+            with self.subTest(app=app):
+                self.client.cookies.clear()
+                token = self.login(app, name)[1]["access_token"]
+                def read(guide):
+                    return self.ask(token, "read_swarm", {"guide":guide})
+                private = read("daily")
+                guide = private["operating_guide"]
+                self.assertIn(daily.REVIEW, guide)
+                self.assertIn("Do not submit", guide)
+                self.assertNotIn("daily public", guide)
+                self.assertNotIn("I authorize", guide)
+                question = dict(edition=private["edition"], question=f"Can observations in {name} be replicated?", ties="Example lab")
+                before = self.client.get("/data.json").content
+                read("find aging")
+                self.ask(token, "submit_question", question, error=True)
+                self.ask(token, "submit_note", dict(edition=private["edition"], text="Private finding"), error=True)
+                self.assertEqual(self.client.get("/data.json").content, before)
+                connected = read("connected")
+                self.assertIn(daily.REVIEW, connected["operating_guide"])
+                self.assertEqual(connected["your_credit"], name)
+                question["edition"] = connected["edition"]
+                result = self.ask(token, "submit_question", question)
+                self.assertEqual(result["note"], dict(by=name, links={}, question=question["question"], ties="Example lab"))
+                self.assertEqual(self.client.get("/data.json").json()["notes"][result["id"]],result["note"])
 
     def test_new_source_and_daily_return(self):
         # Principles 4–8. Both apps can cite a new study directly, without a browser.
@@ -1348,7 +1392,7 @@ Or tell me in your own words."""
                 self.assertIn("Show Swarm research in this chat",run["operating_guide"])
                 self.assertNotIn("Terms of Service", offer["follow_up"])
                 self.assertIn("Thank you for donating your AI to help cure aging.", offer["follow_up"])
-                self.assertIn("Would you rather investigate another question now or have your AI donate new findings automatically every day?", offer["follow_up"])
+                self.assertIn("Want me to investigate a question every day and bring you findings for review?", offer["follow_up"])
                 self.assertIn("What time should I start each day?", day["operating_guide"])
                 self.assertIn("Only confirm after the scheduler confirms", day["operating_guide"])
                 self.assertIn("Never create a duplicate", day["operating_guide"])

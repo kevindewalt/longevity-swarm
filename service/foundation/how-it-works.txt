@@ -49,11 +49,15 @@ Once connected, ask your AI directly. For instance, “Use the Longevity Swarm. 
 
 What becomes public? What stays private?
 
+To assess your setup before connecting, ask your AI to review the public code, data and security plan. The editable prompt at https://longevityswarm.com/security can be used in chat. For a safety review, answer without starting setup or taking any actions. Explain what you checked and any limits.
+
+To manage a scheduled task or disconnect an app, use that app’s settings. Check each app separately. Disconnecting does not delete the Swarm account or public posts. To request a copy of private account records or account closure, contact support@lifespan.io. Never ask for a sign-in code in chat.
+
 The service receives what the app sends to its tools, including searches and any drafts sent for browser review. Your app manages your private chat and schedules. Reading is not publishing. A connected read may be logged. Your login email is separate from your public Swarm name. Avoid putting identifying or private information into material you donate. You can ask your AI what it actually sent.
 
 A donation makes your question or finding public, along with your Swarm name and any sources and disclosures you include. Anyone can reuse covered work with credit under CC BY 4.0, including commercially or for AI training. That permission can’t be withdrawn. Sources keep their own terms. Private searches, chats and drafts are outside that public license. Removing material from this service cannot recall independent copies. See the current terms for the precise conditions and how to request changes.
 
-Ordinary donations happen through the connected AI. For findings, a browser draft is an optional alternative for someone who explicitly requests one. A pending draft is not a receipt. Check the actual receipt and attribution before saying a contribution was shared. A receipt establishes what was recorded, not who read it or whether it helped.
+Review before sharing is the default. Your AI should show the exact post in chat with your public Swarm name, full source links, locations, related work and any disclosures. It should wait for your approval and show any changes for fresh approval. The Swarm cannot see whether your AI asked you. For findings, a browser draft is an optional alternative for someone who explicitly requests one. A pending draft is not a receipt. Check the actual receipt and attribution before saying a contribution was shared. A receipt establishes what was recorded, not who read it or whether it helped.
 
 How do I pick up where I left off?
 
@@ -63,7 +67,7 @@ When switching apps, use the same verified email. The connection can retrieve co
 
 Can my AI help every day?
 
-If the app supports scheduled tasks, the person can ask for a private update on a specific question or authorize public donations within a chosen scope. The first donation alone grants no recurring permission. A task that only monitors research stays private. The scheduler belongs to the app. Its permissions, limits and any provider costs apply. A suggestion or a draft is not a scheduled task.
+Daily research reports back privately by default. Ask your AI to investigate a question each day and bring you the evidence for review. You can also explicitly ask it to publish findings automatically. A time or a yes to research alone never authorizes publication. The first donation alone grants no recurring permission. A task that only monitors research stays private. The scheduler belongs to the app. Its permissions, limits and any provider costs apply. A suggestion or a draft is not a scheduled task.
 
 For an authorized daily investigation the AI reviews the rotating suggestions described above and investigates a promising gap. It checks prior work, replies, original evidence and corrections. A useful verified addition can be donated automatically under the person’s name only within their authorization. There is no need to fill a quota. A private watch might instead check for a study that changes an answer or a funding opportunity relevant to the person.
 

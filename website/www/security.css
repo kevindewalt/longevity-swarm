@@ -31,7 +31,7 @@ li::marker{color:var(--ice)}
   .flow{grid-template-columns:1fr}
   .flow div+div{border-left:0;border-top:1px solid var(--line)}
 }
-blockquote{margin:1.2em 0;padding-left:1.2em;border-left:3px solid var(--ice);break-inside:avoid}
+blockquote{font-size:.95rem;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all;margin:1.2em 0;padding-left:1.2em;border-left:3px solid var(--ice);break-inside:avoid}
 @media(max-width:500px){:root{font-size:16px}header{padding:20px 0}h2{margin-top:30px}}
 @media print{
   :root{font-size:11pt;--ice:#075786;--line:#94a9be}

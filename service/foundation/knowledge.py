@@ -39,7 +39,7 @@ def read(db, actor, view="connected"):
     member, app = actor["member"], actor["app"]
     edition = state["edition"]
     session = member + "/" + app
-    # Old daily tasks may follow up with source lookups. Preserve their private
+    # Private daily tasks may follow up with source lookups. Preserve their private
     # scope until a new interactive or explicitly public investigation starts.
     private_run = view == "daily" or (view not in ("connected", "daily public") and
                                     (db.get("seen", session) or {}).get("private_run", False))
@@ -345,7 +345,7 @@ def record(db, actor, state, edition, note, report_new):
     else:
         require(participation.current(db, actor), participation.RECONNECT)
         seen = current(db, actor, state, edition, note)
-        require(not seen.get("private_run"), daily.LEGACY)
+        require(not seen.get("private_run"), daily.PRIVATE_ONLY)
         available(db, ident)
         at = now()
         db.put("note", ident, note)
