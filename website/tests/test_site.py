@@ -51,11 +51,11 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.3", page)
+        self.assertIn("Draft v0.4", page)
         self.assertIn('<time datetime="2026-12-30">December 30, 2026</time>', page)
-        self.assertEqual(page.count("<h2>"), 4)
-        intro = page.split("<h2>", 1)[0]
-        self.assertIn("</h1>\n<ol>", intro)
+        self.assertEqual(page.count("<h2>"), 5)
+        intro = page.split("<h2>How does the Swarm work?", 1)[0]
+        self.assertIn("</h1>\n<h2>In summary</h2>\n<ol>", intro)
         self.assertEqual(intro.count("<li>"), 4)
         for phrase in ("search terms", "Anyone can copy", "Ask your AI", "Verify for yourself"):
             self.assertIn(phrase, intro)
