@@ -51,10 +51,10 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.7", page)
+        self.assertIn("Draft v0.8", page)
         self.assertIn('<time datetime="2026-12-30">December 30, 2026</time>', page)
-        self.assertEqual(page.count("<h2>"), 6)
-        intro = page.split("<h2>How does the Swarm work?", 1)[0]
+        self.assertEqual(page.count("<h2"), 6)
+        intro = page.split('<nav aria-label="Security questions">', 1)[0]
         self.assertIn("</h1>\n<h2>In summary</h2>\n<ol>", intro)
         self.assertEqual(intro.count("<li>"), 4)
         for phrase in ("search terms", "Anyone can copy", "Ask your AI", "Verify for yourself"):
@@ -73,6 +73,12 @@ class PublicSite(unittest.TestCase):
                        "we run the Longevity Swarm", "save the terms in the Swarm database", "Does deleting my chat remove my post?",
                        "Can my AI post without asking me?", "What information does LRI keep?"):
             self.assertIn(phrase, page)
+        questions = re.findall(r'<h2 id="([a-z-]+)">([^<]+[?])</h2>', page)
+        self.assertEqual(len(questions), 5)
+        self.assertEqual(len(dict(questions)), 5)
+        self.assertEqual(re.findall(r'<a href="#([a-z-]+)">([^<]+)</a>', page), questions)
+        self.assertIn("Show me everything the Swarm knows about my account", page)
+        self.assertIn("Disconnect every AI application from my Swarm account", page)
         self.assertIn("Review before sharing is the default", page)
         self.assertIn("We can’t verify that it showed you the post", page)
         self.assertIn("<dt>Research and report</dt>", page)

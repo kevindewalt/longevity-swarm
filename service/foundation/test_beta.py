@@ -25,7 +25,7 @@ from foundation.domains import endpoint
 
 class BetaHarness(Harness):
     access_seconds = 60
-    tools = Harness.tools | {"submit_note", "submit_question", "send_feedback"}
+    tools = Harness.tools | {"submit_note", "submit_question", "send_feedback", "disconnect_all_apps"}
 
     @classmethod
     def setUpClass(cls):

@@ -57,6 +57,8 @@ class IndependentClients(test_beta.BetaHarness):
                 screen = self.post(link, {"step": "verify", "code": code}).text
                 self.assertIn(destination, screen)
                 self.assertIn("Connect this app", screen)
+                self.assertIn("masked email and connected apps", screen)
+                self.assertIn("disconnect every app", screen)
                 self.assertNotIn("Step 4", screen)
                 self.assertNotIn(email, screen)
             with patch.dict(CALLBACKS, {name: uri}):
@@ -92,6 +94,23 @@ class IndependentClients(test_beta.BetaHarness):
                 self.assertIn("Swarm records and public sources", result.text)
                 self.assertIn("private files", result.text)
         self.assertIn(self.ask(token)["your_credit"],names)
+
+        # Two independently registered clients remain. The renewed grant must
+        # be revoked too. Neither a name nor a secret is needed from the user.
+        report = self.ask(token,"read_swarm",dict(guide="account"))
+        self.assertEqual(report["email"], "o*****@exa*****.test")
+        self.assertEqual({item["app"] for item in report["connections"]},
+                         {"Local AI app","Other AI app (unknown.example.test)"})
+        preview = self.ask(token,"disconnect_all_apps")
+        self.assertFalse(preview["disconnected"])
+        result = self.ask(token,"disconnect_all_apps",dict(confirmation=preview["confirmation"]))
+        self.assertEqual(result["connections_ended"], 2)
+        for access in (token,second["access_token"]):
+            self.assertEqual(self.client.post("/mcp",headers={"Authorization":"Bearer "+access}).status_code,401)
+        _, renewed = connect("hosted", web)
+        new_token = renewed["access_token"]
+        self.assertIn(self.ask(new_token)["your_credit"], names)
+        self.ask(new_token,"disconnect_all_apps",dict(confirmation=preview["confirmation"]),error=True)
 
     def test_other_app_coaching(self):
         for path in ("/start", "/help.txt", "/how-it-works.txt"):

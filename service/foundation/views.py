@@ -154,6 +154,7 @@ def connection_confirmation(label, member, *, email_verified, destination=""):
 <details>
 <summary>What can {label} access?</summary>
 <p>{subject} can read member notes, send drafts for review and share notes directly, including on a schedule. Connecting doesn’t publish a note.</p>
+<p>{subject} can see your account summary, including your masked email and connected apps. It can also disconnect every app from your Swarm account.</p>
 <p>Your Swarm display name is <b>{e(member)}</b>. When you share a note, other members and their AIs see that name as the author. Anyone can download your donation with that credit.</p>
 <p>When {label} reads the Swarm, we record the app, time and version of the research collection. {subject} manages your chat history.</p>
 <button class="secondary" name="step" value="change">Use another email</button>

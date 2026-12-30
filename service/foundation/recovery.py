@@ -11,7 +11,7 @@ from swarm.commons import require
 
 DURABLE = frozenset("feedback metric_day metric_revision metric_series metrics_meta census foundation note context receipt public member mailbox disabled joined invitation marker release".split())
 # These must never be copied into the redo log. A rollback invalidates them all.
-TRANSIENT = frozenset("grant code ticket client browser invitation_link active_link selection challenge cooldown draft visit seen library_part".split())
+TRANSIENT = frozenset("grant code ticket client browser invitation_link active_link selection challenge cooldown draft visit seen disconnect library_part".split())
 BARRIER = frozenset("grant browser invitation_link active_link challenge cooldown code ticket draft client selection".split())
 STOP = "Recovery required. Keep the service closed and verify the independent log."
 

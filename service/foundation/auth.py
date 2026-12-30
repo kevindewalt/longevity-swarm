@@ -66,7 +66,7 @@ def retire_unused(db):
 
 
 def revoke(db, member, app=None):
-    for kind in ("grant", "code", "ticket", "draft", "visit", "seen", "browser"):
+    for kind in ("grant", "code", "ticket", "draft", "visit", "seen", "browser", "disconnect"):
         for ident, value in db.all(kind).items():
             if value.get("member") == member and (
                 app is None or value.get("app") == app
