@@ -51,20 +51,24 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.4", page)
+        self.assertIn("Draft v0.5", page)
         self.assertIn('<time datetime="2026-12-30">December 30, 2026</time>', page)
-        self.assertEqual(page.count("<h2>"), 5)
+        self.assertEqual(page.count("<h2>"), 6)
         intro = page.split("<h2>How does the Swarm work?", 1)[0]
         self.assertIn("</h1>\n<h2>In summary</h2>\n<ol>", intro)
         self.assertEqual(intro.count("<li>"), 4)
         for phrase in ("search terms", "Anyone can copy", "Ask your AI", "Verify for yourself"):
             self.assertIn(phrase, intro)
         for phrase in ("Search terms", "Results", "Public record", "seven days",
-                       "What we propose", "mailto:support@lifespan.io", "Open source.",
+                       "What we’re considering.", "mailto:support@lifespan.io", "our code",
                        "blob/main/REVIEW.md", "blob/main/VERIFY.md", "mcp.longevityswarm.com/data.json",
-                       "what the servers report", "temporary copy", "fictional accounts"):
+                       "what the servers report", "temporary copy", "sample accounts",
+                       "we run the Longevity Swarm", "Do you save my searches?",
+                       "Can my AI post without asking me?", "What information does LRI keep?"):
             self.assertIn(phrase, page)
         self.assertNotRegex(page, r"(?i)<(script|form|iframe)\b")
+        for obsolete in ("The review window lasts", "Last version read.", "as the operator."):
+            self.assertNotIn(obsolete, page)
         self.assertIn("@font-face", self.get("/security.css"))
 
     def test_reader_contract(self):
