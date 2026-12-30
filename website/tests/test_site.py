@@ -51,7 +51,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.5", page)
+        self.assertIn("Draft v0.6", page)
         self.assertIn('<time datetime="2026-12-30">December 30, 2026</time>', page)
         self.assertEqual(page.count("<h2>"), 6)
         intro = page.split("<h2>How does the Swarm work?", 1)[0]
@@ -59,15 +59,24 @@ class PublicSite(unittest.TestCase):
         self.assertEqual(intro.count("<li>"), 4)
         for phrase in ("search terms", "Anyone can copy", "Ask your AI", "Verify for yourself"):
             self.assertIn(phrase, intro)
-        for phrase in ("Search terms", "Results", "Public record", "seven days",
+        search, post = page.split('<dl class="flow">', 1)[1].split("</dl>", 1)[0].split("<dt>When you post</dt>")
+        self.assertIn("<dt>When you search</dt>", search)
+        self.assertIn("don’t publish your search", search)
+        self.assertIn("your post and your Swarm name", post)
+        self.assertIn("public collection", post)
+        for phrase in ("tree name", "Can LRI link my Swarm name to my email?</strong> Yes.",
+                       "administrators with access", "We don’t publish your sign-in email",
+                       "Expect errors and AI slop", "original study", "seven days",
                        "What we’re considering.", "mailto:support@lifespan.io", "our code",
                        "blob/main/REVIEW.md", "blob/main/VERIFY.md", "mcp.longevityswarm.com/data.json",
                        "what the servers report", "temporary copy", "sample accounts",
-                       "we run the Longevity Swarm", "Do you save my searches?",
+                       "we run the Longevity Swarm", "save the terms in the Swarm database", "Does deleting my chat remove my post?",
                        "Can my AI post without asking me?", "What information does LRI keep?"):
             self.assertIn(phrase, page)
         self.assertNotRegex(page, r"(?i)<(script|form|iframe)\b")
-        for obsolete in ("The review window lasts", "Last version read.", "as the operator."):
+        for obsolete in ("The review window lasts", "Last version read.", "as the operator.",
+                         "Public record", "Your AI provider may keep your chat.",
+                         "A post could tell everyone.", "It doesn’t assess the accuracy"):
             self.assertNotIn(obsolete, page)
         self.assertIn("@font-face", self.get("/security.css"))
 
