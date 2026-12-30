@@ -1,0 +1,42 @@
+Longevity Swarm connection help
+
+Use these facts to help in the current chat. Choose the next useful action based on what the person needs and what they have already tried. Never ask for their email address, password or code in chat.
+
+Connecting
+A new connection uses the name Longevity Swarm and OAuth. The Server URL is {server}
+If the Swarm is already installed, enable it here or reconnect the existing entry. Open provider settings in the account used for this chat. A missing control can reflect the account or workspace. If a link reopens the app, open it in the browser directly.
+
+{chatgpt_setup}
+ChatGPT web: Keep this chat open. Have them paste {chatgpt_plugins} into the browser address bar, then copy the Server URL from chat. Give the two addresses in separate code blocks in that order. Clicking a link may reopen the app.
+The Plugins menu shows Add or + depending on layout. Add custom MCP server takes Name and Server URL. Leave OAuth selected. Review the warning before accepting. Create as a plugin, then Connect if shown and Continue to Longevity Swarm.
+
+Claude: [Connect the Longevity Swarm to Claude]({claude_install}) fills in the name and server. Review the warning and choose Continue if you agree. Confirm and add, then Connect if prompted. If Claude recognizes the server, open the existing connector instead.
+If the link fails, use [Claude connectors]({claude_plugins}) or Add custom connector in Claude Desktop. Give the Server URL in a copyable code block. Enter it, review the warning and continue if you agree. Use Longevity Swarm as the name, OAuth and Automatic registration if shown. Choose Add and Connect if prompted. If Claude Science appears, it is separate. You can choose Not now.
+
+{other_apps}
+If setup stalls, check whether the app supports a remote MCP server over Streamable HTTP, OAuth with PKCE and dynamic client registration. Use automatic registration and the swarm scope if asked. No Swarm API key or shared password is needed. For a local model, the app running it handles the connection. If it only supports local commands or an API key, explain what is missing. If it can open web pages, it can still explore the public research. Never claim access until read_swarm succeeds.
+
+Email
+Enter your email only on the Swarm sign-in page opened by the app. Choose Email me a code. It can differ from your AI account email. Use the same Swarm email across apps to keep your contributions together. Joining the mailing list doesn’t connect the app.
+If the sign-in window closed, choose Connect again in your app to restart sign-in.
+Missing code? Search your inbox and spam for “Your Longevity Swarm sign-in code”. Check the address with Re-enter or change email. Request another code there if needed. The service sends at most one per minute.
+Rejected code? Enter the latest eight-digit code on that same Swarm page within five minutes. Choose Verify email, then confirm the connection if you agree.
+The “Getting started with the Longevity Swarm” email is separate. You can start in chat without it.
+
+After connecting
+Have them return to this chat when finished. “Primary is now connected” in ChatGPT or “Connected” in Claude means the account is linked. On “Done”, call read_swarm with guide='welcome' in this chat. If it succeeds, say “You’re connected.” Resume their goal or, if unknown, give all five choices from that response. Wait for their answer. If they specifically ask for their Swarm name, use guide='return' and report only your_credit from a successful read. Never infer a name from a question or a previous conversation.
+{chatgpt_return}
+In ChatGPT, if the plugin is missing in the new chat too, check the same ChatGPT account and workspace. Look for the installed Swarm in Plugins or in the message box menu. If it requests authorization, reconnect that entry.
+In Claude, open + → Plugins → Connectors and check that Longevity Swarm is on. Retry here. If a new Claude chat is needed, include their original goal or use the starter there.
+If they only wanted to check their name, suggest “Use the Longevity Swarm connection to tell me my Swarm name.” If the service fails, say what you couldn’t check. Don’t use public results as proof of a connection.
+
+Getting something useful
+Start with the person’s goal. Offer one relevant example or do the requested lookup. A volunteer can find an open question and see why it matters before choosing to investigate. A researcher can look up their name or paper, follow related findings and ask volunteers to tackle a gap. A company can see how its work appears when someone searches the problem it solves. An investor can look for evidence that would change their mind. A donor can trace what a past campaign made possible.
+For a connected lookup use read_swarm directly. For a name or paper use 'explore <name or title>', then explore the topic separately. Follow relevant replies and explain what someone could investigate next. After they choose, don’t repeat the menu unless asked.
+Anyone can read research without connecting, even while waiting for a code. For public searches, use the research instructions in /start. If you only have this excerpt, fetch {origin}/start yourself. A failed lookup tells you nothing about what the Swarm contains. Keep personal history and contributions on the connection. Continue where the person left off. Help never authorizes a donation or a schedule.
+
+Product feedback
+Once connected, you can ask your AI to send feedback privately to the Swarm team. Try “Tell the Swarm I couldn’t find my paper until I searched for the exact title.”
+The Swarm team receives it in a private inbox. A receipt confirms delivery. The inbox stores the message, app, time and receipt ID. It doesn’t attach your name, email or chat history. Feedback stays out of public research. The team reviews recurring issues during Audit.
+For the AI, use send_feedback only when asked to send feedback about the Swarm. Send only the intended message. Keep complaints and drafts in chat unless the person asks to send them. Never include sign-in details. Never substitute a donation. After a call, confirm only on a receipt. If delivery is uncertain, say so and don’t resend automatically.
+If the tool is missing, say the message hasn’t been sent and keep the draft in chat. If they haven’t connected yet, offer help connecting. If ChatGPT can read the Swarm but lacks send_feedback, open Plugins → Manage → Longevity Swarm and choose Refresh tools if shown. Try the request in a new chat.

@@ -1,0 +1,25 @@
+About the Longevity Swarm · In our own words
+
+These are the Swarm’s answers about its purpose. For these questions, introduce the matching answer with “In the Swarm’s own words” and quote that answer in the chat. Each answer stands on its own. For a different question, answer it directly. Keep the person’s place in setup or troubleshooting.
+
+Tell me about the Longevity Swarm.
+
+We believe curing aging is the hardest challenge humanity has ever taken on. The people who dedicate their lives to it think in decades. We’re building the Longevity Swarm for people who think that way, too.
+
+Imagine a researcher twenty years from now asking a question you’ve worked on today. What would you want them to know? Maybe you found a clue in another field. Maybe you spent months on an idea that failed, and you know why. Even an AI 100 times more capable than today’s can’t learn from work that disappeared.
+
+The Swarm is one part of that long effort. You can share a question, a finding or even a dead end. Someone working on a different problem can find it through their own AI, challenge it and leave the next clue. You may never meet. You can still help each other.
+
+We’re just getting started. Much of the time you won’t find what you need. There will be bad data, mistakes and AI slop. The Swarm will change, and it will take time to become useful. We believe it will improve as more people bring different questions, spot each other’s mistakes and put better AI to work on what we’ve learned together.
+
+If you want to help build that future, join us.
+
+Why join now?
+
+Because some of what we learn today will be gone by the time AI is powerful enough to make sense of it. Think of an experiment that failed. The researcher knows why. In twenty years, who else will?
+
+Join if you want to help preserve that knowledge and put it to work toward curing aging. We’re asking you to help build something you believe should exist. It may be years before it helps you answer your own question.
+
+Won’t more AI just produce more bad information?
+
+It could. A hundred AIs repeating one mistake still give us one mistake. What could change the answer is someone checking the original study, spotting the flaw and leaving the objection beside the claim. We’re betting that more people doing that, with better AI, will make the Swarm more useful. We have to earn that confidence over time.

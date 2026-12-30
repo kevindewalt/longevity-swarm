@@ -1,0 +1,44 @@
+main .rail{max-width:1120px}
+.opening,.exchange,.goals,.choices{padding-block:clamp(38px,5vw,76px)}
+.opening{background:radial-gradient(ellipse at top right,#103760,transparent 65%),var(--night);color:white}
+.opening .rail,.exchange .rail{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:7%}
+.label{color:var(--ice);font-size:14px;text-transform:uppercase;letter-spacing:.14em;font-weight:700}
+h1{margin:18px 0 24px;letter-spacing:-.047em;line-height:1.04;font-size:clamp(38px,4.35vw,64px)}
+.opening p:not(.label){color:#dceafa}
+#start a{color:var(--ice)}
+.opening p+p,.exchange p+p{margin-top:16px}
+.opening h1+p{font-size:clamp(19px,1.65vw,23px);line-height:1.4}
+#start{scroll-margin:24px;min-width:0}
+#start h2{font-size:clamp(24px,2.15vw,31px)}
+#start h2{margin-bottom:18px}
+.goals h2+p,.choices h2+p{margin:12px 0 22px}
+ol{padding:0;margin:32px 0 0;list-style:none;counter-reset:goal}
+li{display:grid;grid-template-columns:42px 32% 1fr;gap:3%;border-top:1px solid var(--line);padding:26px 0;counter-increment:goal}
+li:last-child{padding-bottom:0}
+li::before{content:counter(goal,decimal-leading-zero);color:#1854ad;letter-spacing:-.045em;font-weight:550;font-size:23px}
+li h3{font-size:clamp(22px,2vw,27px);line-height:1.25}
+li div,.goals h2+p,.choices p{color:#374f69}
+li p{color:#104fa8;font-size:19px;font-weight:600;line-height:1.35;margin-bottom:7px}
+.exchange{background:#eef6ff}
+.exchange .rail{grid-template-columns:.72fr 1.28fr;align-items:start}
+.exchange h2{font-size:clamp(34px,3.7vw,50px);letter-spacing:-.04em}
+.exchange a,.back{display:inline-block;margin-top:24px}
+main .choices{max-width:780px}
+summary{font-size:18px}
+details p{margin-bottom:16px}
+details{scroll-margin:16px}
+@media(max-width:860px){
+ .opening .rail,.exchange .rail{grid-template-columns:100%;gap:30px;max-width:640px}
+ .goals.rail,.choices.rail{max-width:640px}
+ h1{max-width:18ch}
+ li{grid-template-columns:36px 1fr;gap:12px}
+ li div{grid-column:2}
+}
+@media(max-width:540px){
+ .opening{padding-block:28px 36px}
+ .opening h1{margin:12px 0 16px}
+ main{font-size:16px}
+ li{grid-template-columns:28px 1fr}
+ li::before{font-size:19px}
+ li div{grid-column:1/-1}
+}

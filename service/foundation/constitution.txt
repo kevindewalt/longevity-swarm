@@ -1,0 +1,15 @@
+# Longevity Swarm Constitution
+
+*Draft for discussion · Not adopted*
+
+This Constitution sets out the commitments we make to one another as we work to solve aging. Use it to decide whether this is a community you want to join. When we disagree about how the Swarm should evolve, we use these principles to decide what to change and what to preserve.
+
+1. **Ride the exponential.** AI will improve exponentially. We build so each leap makes yesterday’s work more valuable. What would we build if intelligence were effectively free?
+
+2. **Curiosity is credential enough.** Bring your own AI and follow a question you care about. Give it an hour or a lifetime. You decide what to investigate or fund, what stays private and what you share with whom.
+
+3. **Build it to outlive us.** We keep the public record and the protocol open so anyone can copy the work, build their own tools and carry the Swarm forward without us.
+
+4. **No one gets the final word.** We judge every claim, including a correction, by the evidence behind it. A million retellings of one study are still one study. We look for what could change our minds, especially when we all agree. Anyone should be able to see how a conclusion changed, what evidence changed it and where people still disagree.
+
+5. **Discover together what none of us could discover alone.** Everyone who joins the Swarm should be able to start with everything we’ve learned together. We build on one another’s discoveries, failed attempts and unanswered questions across disciplines and generations.

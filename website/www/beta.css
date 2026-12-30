@@ -1,0 +1,66 @@
+h1,h2,h3,p{margin:0}
+a,button{color:#104fc0;text-underline-offset:4px;font-weight:620}
+button{cursor:pointer;background:none;border:none;font:inherit}
+a:hover{text-decoration:underline;text-decoration-thickness:2px}
+h1,h2,h3{line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(36px,4vw,58px);line-height:1.1}
+h2{font-size:clamp(29px,3vw,36px);line-height:1.18}
+h3{font-size:26px}
+.sky{background:var(--night);color:white;position:relative;isolation:isolate;overflow:hidden}
+.intro{width:54%;padding:3.7vw 0 4vw}
+.intro h1{font-weight:680;letter-spacing:-.025em;text-wrap:initial}
+.mission{font-size:clamp(18px,1.65vw,23px);line-height:1.42;letter-spacing:-.01em;color:#d9e8fc;margin-top:16px;max-width:44ch}
+.invitation{max-width:705px;font-size:clamp(16px,1.4vw,20px);line-height:1.45}
+.copy{display:inline-flex;align-items:center;gap:12px;padding:13px 24px;border-radius:50px;font-weight:670;color:#061327;background:var(--pink);margin-top:16px;line-height:1.35}
+.copy:hover{background:#ff69df}
+.art{position:absolute;right:0;top:0;bottom:0;width:52%;isolation:isolate;background:radial-gradient(ellipse at 58% 48%,#082857,var(--night) 69%)}
+.art canvas{mix-blend-mode:screen;width:100%;height:100%;display:block;mask-image:linear-gradient(to right,transparent,#000 18%);pointer-events:none}
+.art canvas:nth-child(2){position:absolute;inset:0;filter:blur(6px) brightness(1.65);mix-blend-mode:screen;opacity:.8}
+.intro{position:relative}
+#motion{position:absolute;right:6%;bottom:18px;border:1px solid white;border-radius:50%;width:44px;height:44px;background:#03152ecc;color:white;display:grid;place-items:center}
+#motion:before{content:"";width:5px;height:14px;border-inline:4px solid}
+#motion.still:before{width:0;height:0;border:8px solid transparent;border-left:13px solid white;margin-left:10px}
+details{border-bottom:1px solid var(--line)}
+summary{padding:16px 0;font-weight:640;cursor:pointer}
+@media(max-width:900px){
+ .intro{width:59%}
+ .art{width:46%}
+}
+@media(max-width:760px){
+ .intro{width:100%;padding:16px 0 20px}
+ .intro h1{font-size:32px;text-wrap:balance}
+ .mission{margin-top:12px}
+ .art{position:relative;width:100%;height:132px}
+ .art canvas{mask-image:linear-gradient(transparent,#000 12%,#000 80%,transparent)}
+ #motion{bottom:6px}
+ .copy{margin-top:12px}
+}
+@media(max-width:375px){.art{height:94px}}
+.intro .invitation{margin-top:clamp(26px,3vw,44px);max-width:510px}
+.invitation .direction{font:500 17px/1.45 Inter,Arial,sans-serif;color:#e2efff;text-wrap:balance}
+.invitation #message{
+  margin-top:12px;
+  padding:clamp(14px,1.5vw,20px);
+  background:#0e2843;
+  border:1px solid #50718e;
+  border-radius:12px;
+  color:#fff;
+  font:400 16px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono","Courier New",monospace;
+  overflow-wrap:anywhere;
+  user-select:all;
+  -webkit-user-select:all;
+}
+.invitation .take{display:flex;align-items:center;gap:10px 16px;margin-top:14px;flex-wrap:wrap}
+.invitation .copy{background:#63e3ff;margin:0;font-size:16px;min-height:49px;padding:12px 21px;transition:background .15s}
+.invitation .take span:empty{position:absolute}
+.invitation .copy:hover{background:#b9f4ff}
+.invitation .take span{font-size:16px;line-height:1.45;color:#d9e8fc;text-wrap:pretty}
+@media(max-width:540px){
+ .invitation .take{margin-top:16px;justify-content:center}
+ .invitation .copy{width:100%;justify-content:center}
+ .invitation .direction{font-size:16px}
+ .invitation #message{font-size:15px}
+}
+.see{display:inline-block;color:var(--ice);font-size:16px;padding:14px 0;text-decoration:none}
+@media(min-width:761px){.see{display:none}}
+@media(max-height:720px) and (max-width:760px){.home .atlas .art{max-height:21svh}.home .atlas .intro{padding-block:6px 12px}}

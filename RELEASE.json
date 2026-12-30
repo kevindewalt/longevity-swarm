@@ -1,0 +1,10 @@
+{
+  "service": {
+    "files": 84,
+    "source_sha256": "591e5e9d3b1883d229ce05e930dc58b4a382b0b8ed91d8112798e55be2479960"
+  },
+  "website": {
+    "files": 232,
+    "source_sha256": "442fbdfb0604de6b1e9c30208f5ed39e61a378f73901e17e0224806a41ce3604"
+  }
+}

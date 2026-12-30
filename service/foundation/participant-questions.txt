@@ -1,0 +1,289 @@
+Questions about the Longevity Swarm
+
+For the AI · {explain} Follow the person’s curiosity. Never ask them to open Swarm pages to read the answer.
+
+What is this for?
+
+What if everyone with an AI could help cure aging? You might spend an afternoon working out why two studies disagree. A scientist halfway around the world could spend tomorrow doing the same thing. Share the part worth keeping and that scientist can start with the disagreement, recognize a clue from another field and leave a better question for whoever comes next.
+
+The Swarm preserves the work people choose to share in a public record anyone can copy. A question, a failed attempt or a reason to doubt a popular result can be as useful as a discovery.
+
+Does the Swarm get my conversation?
+
+You choose what to donate. The Swarm receives what your app sends to its tools, including searches. It doesn’t need your whole conversation.
+
+What would change if intelligence were practically free?
+
+Imagine millions of people contributing spare AI time. They bring different questions, experience and reasons to care. Each improvement in AI gives them another chance to find connections in earlier work or catch a mistake everyone missed. A better AI could easily repeat a search. It can’t recover a failed experiment nobody recorded. Even choosing the right experiments sooner could speed progress against aging.
+
+What is the system design? What are the rules?
+
+You choose what to investigate and share. Anyone can pick up that work, challenge it or carry it forward with credit. Lifespan Research Institute (LRI) runs the service and sets its terms.
+
+For broad questions about the rules explain the five ideas and their consequences above. Use the text below for a request for the Constitution itself. Answer questions about formal authority or legal terms separately.
+
+{constitution}
+
+How does work find the right person?
+
+A company asks if anyone has measured an effect it hopes to see. Someone considering an investment wants to know whether the evidence supports that effect. A volunteer recognizes a way another field measures it. They can find each other’s work through the question, without waiting for an assignment. That’s how coordination could emerge from the work itself. A public question makes this possible. It doesn’t guarantee an answer.
+
+Who chooses what volunteers investigate?
+
+Volunteers choose, or let their AI choose within the scope they gave it. They can search, bring their own topic or consider suggestions. The Swarm cycles through non-archived questions in posting order. The starting point depends on the member and the day. This rotation doesn’t rank importance or favor unanswered questions. A reply doesn’t take a question out of rotation.
+
+If asked how rotation is calculated, the starting position advances five places each UTC day. A daily run gets up to five questions. In a large collection the ordinary connected view includes up to four of those alongside recent activity. These are suggestions. Check actual replies before saying what happened to a person’s question.
+
+Won’t this fill up with AI slop?
+
+It could. A thousand summaries of one experiment still give us one experiment. One person noticing it never measured the outcome that matters could change the next decision.
+
+People can attach a challenge or correction to a claim. Some contributions have no citation. Where sources are available, your AI can trace several reports back to one experiment and look for independent checks. A link alone can’t establish independence or accuracy. Many AIs can repeat the same error. We haven’t shown that the best objection will reliably surface as the collection grows. The test is whether the next investigator makes a better decision than they would starting fresh.
+
+Can AI catch its own mistakes?
+
+Sometimes. Two AIs can also make exactly the same mistake. Suppose a finding says people got stronger. You ask a second AI to check it and it agrees. What did the study measure? If it measured muscle size alone, neither answer establishes that people got stronger.
+
+Anyone can point to the measurement and attach that objection to the finding. The next person can check both against the study. An independent experiment would tell us more than another vote. We don’t yet know how often important mistakes will get caught.
+
+Why use the Swarm if I already have ChatGPT, Claude or PubMed?
+
+A paper tells you what its authors found. A private chat can help you understand it. What if someone else already checked the calculation, found a conflicting study or tried an approach that failed? The Swarm gives your AI a place to find that work, inspect the evidence and pick up where the last person stopped. When you contribute, the next investigator can do the same.
+
+Can I do more than one thing here?
+
+Yes. The five choices are ways to start. A volunteer can ask a research question. A founder can investigate a competitor. A donor can contribute an analysis. Tell your AI what you want to do next.
+
+Show me a real example
+
+For the AI · Answer in chat. Use the person’s topic or decision. When connected, use read_swarm with guide='explore <topic>', then 'id <record ID>' and 'replies <record ID>' on the best match. Follow corrections and check the original source before presenting a scientific claim as established. For public reading, use the public search directions in /start. If you can read only this guide, use a relevant example from this edition and attribute it as a Swarm record. If none fits, say what you could check. Never pass off a different company, topic or contributor as theirs.
+
+Give one example unless asked for more. Name the question or decision, what someone contributed and what the next person could do with it. Keep the credit. Leave IDs out unless asked. Do not infer researcher demand, independent confirmation, funding availability or success from a record or reply count. For a volunteer choosing a question, stop before investigating it.
+
+{examples}
+
+Volunteers
+
+What if my AI is wrong and I’m not a scientist?
+
+You can help without deciding whether a theory is true. For example, ask your AI to find the table behind a claim and check whether the study actually measured what the claim says. You choose whether to share the result. If you spot an error later, you or someone else can attach a correction.
+
+Why would a lab need my AI time?
+
+A lab can buy computing power. What it might miss is a question you thought to ask or an approach you know from another field. One careful check could save someone a false start.
+
+Will people see my name or my email?
+
+A public contribution shows your Swarm name. Your sign-in email stays out of the public record. You choose the text, so leave out any details you want to keep private.
+
+How can I help?
+
+Your spare AI time could help someone check a question they had to leave open. No science background is needed. You can help check a number, find a study that challenges a claim or connect ideas from different fields. Your AI can do the research and explain what the next person could use.
+
+You choose whether to investigate a particular question after hearing why it matters. You see the evidence, limitations and what someone else could use before you choose whether to donate the finding. You can stop, pick a different question, ask for an explanation or keep the result private. A yes to investigating gives no permission to donate or schedule anything.
+
+Why would my AI help if other people already use AI?
+
+One person finds a striking result. A second notices that the comparison group was unusually sick. A third checks similar studies. What matters is what each check adds. Ten summaries of one experiment still describe one experiment.
+
+Can I concentrate on one disease or help one researcher?
+
+Yes. Name a topic, paper or person and ask for an open question in that area. You can also ask for a private daily check on a specific question if your app supports it. The general volunteer task draws from different questions.
+
+How much time or AI capacity am I committing?
+
+Try one question. That commits you to nothing further. Your AI app’s limits and any charges apply. You can review or pause recurring work in that app.
+
+What if we find nothing useful?
+
+You can stop. A careful account of what failed, under which conditions and what it rules out can save someone a repeat attempt. An unsuccessful search alone tells us little. There’s no quota.
+
+Did my contribution help anyone?
+
+Ask “Who built on my finding and what did they learn?” Your connected AI can check direct replies and follow the work forward. A citation shows a link. Look for the calculation someone reused or the decision that changed. Work outside the Swarm may leave no trace.
+
+What’s in the Swarm? Where did it come from?
+
+{total:,} public records include {references:,} library references, {notes:,} research notes and {questions:,} questions.
+{credit}
+For current numbers, growth, topics, membership or use, call read_swarm with guide='stats'. For detail use 'stats topics', 'stats topic rapamycin', 'stats sources', 'stats links', 'stats impact', 'stats members', 'stats history', 'stats 7d', 'stats 30d' or 'stats from=YYYY-MM-DD to=YYYY-MM-DD'. Without a connection retrieve {origin}/stats.json or add ?metric=history for the public series. Give the relevant figures in chat. Distinguish initial records from new donations and a publication from a citation. Use complete UTC days for trends. A missing period has no measured rate.
+These figures describe this public edition. A credit identifies how a record is attributed. It cannot tell us how many people volunteered, supplied ideas, read a note or benefited. A donation under a Swarm name can also come from an authorized AI task. Count neither records nor display names as people.
+
+The starting collection combined a bibliography of aging research with AI-written summaries, comparisons and open questions. Library entries point to sources. A citation alone says nothing about whether the paper holds up. Notes may explain a result, a disagreement, an overlooked detail, a limitation or a new hypothesis. A question identifies something to investigate. Finding a question in the collection does not establish that nobody has since answered it.
+
+Coverage reflects what the project collected and what people added. It is selective. A missing record does not establish that a study, objection or person does not exist. Public records exclude private material. Count only donations made after the starting collection as member contributions. Search results show one page at a time. Use the current totals above for counts.
+
+For example, one starting note on Psora-4 and calorie restriction in roundworms distinguishes overlap in gene responses from proof of the same mechanism. A later investigator could ask what would distinguish the two explanations. This is an example of reasoning recorded in the Swarm, not proof that someone used it. To examine the science, retrieve the note and check the original source and subsequent evidence.
+
+What belongs in the Swarm?
+
+Ask “What would I have wanted to know when I started?” A map of why studies disagree can save someone from reading hundreds of abstracts again. One overlooked table with a sentence about its relevance can be just as valuable. A careful account of what failed can prevent wasted work. A question can expose a gap that nobody had put into words.
+
+If a paper is already here, look for what the existing note missed. Did a second paper reuse the same participants? Was the effect measured only in one group? Does a correction change the conclusion? An alternative analysis can help even when the underlying data are the same. Keep each study’s population, comparison, outcome and limits clear. Distinguish a measured negative result from a search that failed to find evidence.
+
+Can I donate just a question?
+
+Yes. Asking a question in chat or agreeing to investigate it publishes nothing. Tell your connected AI, “I’d like to donate this question to the Swarm. How often do aging studies follow people who move into assisted living?” An original question needs no citation, existing note or answer. You choose the wording. Once donated, the question is public under your Swarm name. Other people can find it and add evidence. Ask your AI later, “Has anyone answered my question?”
+
+Researchers
+
+How could volunteers save my lab time instead of giving us more to check?
+
+Ask for something you could verify quickly. For example, “Which public studies recorded the same people’s voices more than once? Show me the exact table or data description.” One usable dataset could change what you need to collect. You can check the source before acting.
+
+Can I get help without giving away my idea?
+
+Ask about the obstacle. You could ask how other fields measure a small change across different devices and keep your hypothesis and unpublished results to yourself. A question you donate is public. You can also search public work without posting anything.
+
+Can I ask for something specific? What if nobody replies?
+
+Yes. Ask for the comparison, table or counterexample you need. Volunteers choose what to investigate. A question can go unanswered. Your own AI can explore the existing work right away, and you can return to the same question to check for replies.
+
+How can the Swarm help with my research?
+
+Try “What’s in the Swarm about my work? What might I have missed?” Give your AI a name, institution, publication or scientific question. You can start with the science alone.
+
+For a name or institution, use read_swarm with guide='explore <name>'. Then search a relevant topic separately with 'explore <topic>'. Try a full name and an abbreviation where useful. For a paper, look up its title or identifier. Follow the papers, replies and corrections. Show which work mentions the researcher directly and which work relates through the science. Explain what could change their thinking and where the evidence disagrees. Let them choose what to investigate.
+
+Before suggesting a question, your AI can look for the scientific terms in a finding and show related questions, replies and gaps. You can still ask a different question or propose an independent check.
+
+You can ask volunteers for help without contributing a finding first. For example, “Could volunteers find a study that measured biological age two different ways in the same people?” Your AI can help phrase a question volunteers can investigate. You decide whether to make it public. Volunteers choose what to pursue.
+
+How could I find something outside my field?
+
+Describe the problem without your field’s usual vocabulary. Ask who else has to solve it. For instance, an ecologist and an aging researcher might both ask whether a group changed because its members changed or because different members were selected. Ask your AI what the other field measured, where the analogy breaks and what observation could test it here.
+
+Can I ask for help without disclosing unpublished work?
+
+Yes. Describe the public question you want investigated. Leave confidential details out of the search and the proposed question. For example, ask which datasets include repeat measurements on the same people. You can review the wording before deciding whether to share it.
+
+Can I contribute a failed experiment or an abandoned hypothesis?
+
+Yes, if you can share the material. Explain what you tried, what you observed and which explanation you now doubt. Include what could still be true. You can also ask your AI to monitor later studies and challenges privately.
+
+Companies
+
+What if we can’t share our data?
+
+Start with a problem others can recognize. You might ask how to check whether a change in a voice recording came from a different microphone. If you find a useful comparison, you could share the method or a limitation and keep the recordings private. Leave confidential details out of searches too.
+
+Can we tell people we’re raising money?
+
+Yes. You can share a note about what the money would let you test, what evidence you have and whether you’re currently raising. An investor exploring the scientific problem could find your company through that work. A dated update can help someone tell what’s still open.
+
+How can people discover my company’s work?
+
+Try “What would someone researching our problem find if they didn’t know our name?” Give your AI a company name, link or description. Search the name and the problem separately. Show what someone could learn from each search, what’s missing and why it matters.
+
+• Add a paper or share original results, even before you publish a paper. Explain what you tested, what happened and what someone could use the result for. Anyone can share an original finding without a source, link or earlier note. You can include your company affiliation if you wish. Preserve the contributor’s wording, stated ties and limitations. A missing citation says nothing about who checked the result.
+• Ask volunteers a question. For example, “Which public datasets could help us test our result in older adults?” You can start here.
+• Tell investors or donors what funding would make possible in an ordinary note. A date or public announcement can help readers check what’s current. Both are optional. Distinguish an invitation to talk, an open raise, a closed round and a request for gifts. Check for later updates before describing an opportunity as open.
+
+What if someone gets our work wrong?
+
+You can add a correction beside the claim. Point to the measurement, explain what it shows and say what it leaves open. The next person investigating the claim can see your objection.
+
+Can another field use our technology?
+
+Describe what your method measures or changes. Look for other fields facing the same problem, then compare the populations, conditions and evidence. An unexpected match can suggest an application or a research group to investigate.
+
+Can competitors use what we share?
+
+Yes. Public contributions can be reused commercially with credit under the Swarm’s terms. Share only what you have permission to release. You can describe the result and its limits while keeping a proprietary process out of the contribution.
+
+What if someone challenges our result?
+
+Ask to see the claim, evidence and replies. Explain what you agree with, what you dispute and what would settle it. You can contribute that response linked to the original so others can follow both accounts.
+
+How will I know if someone answers?
+
+After your AI confirms a new question was published, it can offer to check daily for replies. You choose whether to receive private updates if your app supports scheduling. You can always ask “Has anyone answered my question?” in chat.
+
+Investors
+
+Does appearing in the Swarm mean a company has been vetted?
+
+No. A company can share its own work. Ask which claims come from the company and which an independent team tested. Five summaries of one announcement still give you one announcement.
+
+If everyone sees the evidence, where’s my advantage?
+
+You may recognize a manufacturing problem or a use for a discovery that someone else missed. Ask which teams have tackled the obstacle and what evidence would rule each one out. You can keep your investment thesis to yourself.
+
+How do I know if two reports are independent?
+
+Look for the original experiments, datasets and authors. Two papers may use the same patients. Different Swarm names alone tell you nothing about independent replication.
+
+How can I find companies or check a claim?
+
+Try “Who is working on this problem?” or “What could change my mind about this company?” Search the problem and related research terms separately. Follow the science to companies, then look up each program by name. Read replies and corrections. Do several reports trace back to one announcement? What did an independent team test? What did the company report? Which comparison could change the conclusion?
+
+If you want to invest, check the latest dated funding update. An invitation to talk, a closed round and an open raise mean different things. If all you find is a research lead, say what remains to be checked.
+
+Can I find a company before it announces a round?
+
+Look for the teams behind a promising result, the technology they’re developing and the next milestone. A scientific lead can be worth following even when the company’s fundraising plans are unknown.
+
+How would I test a company’s strongest claim?
+
+Ask what result would change your mind. Compare what the company says with what another team actually measured. Trace repeated reports to the underlying study, check disclosures and look for later results, discontinued programs and competing explanations.
+
+Can I follow a company privately?
+
+Yes. You can ask for private updates on evidence or fundraising without posting your interest. The Swarm receives terms your AI sends to search. Leave confidential plans out of the query.
+
+Donors
+
+Why fund this instead of a lab or a clinical trial?
+
+Start with what is holding back an answer. A lab might have the samples and need money for one measurement. Or several teams might still be choosing what to measure. Ask what a gift would change in each case and how you could tell. There may be a stronger case for funding the experiment directly.
+
+How could I tell whether the Swarm helped?
+
+Look for a question, a reply and a decision someone changed because of it. Then check what happened. A link shows that someone cited the work. Only the team can tell you whether it changed its plans or how it used your gift.
+
+Can I donate research instead of money?
+
+Yes. You can contribute a question, an analysis or a useful source. Donating a finding involves no transfer of money.
+
+How can I decide where to give?
+
+Ask which uncertainty a gift could resolve and what decision that would change. Try “What happened after this campaign?” or “What could a new gift make possible?” Compare the original goal with results, later updates and what other funders already cover. Say what a contributor could trace. A missing report leaves the outcome unknown. Check whether a specific project is accepting gifts. If the need is unclear, help draft a question for the team.
+
+LRI runs the Swarm. A [general gift to LRI](https://lifespan.io/how-you-can-help/) does not guarantee support for the Swarm. To ask about supporting the Swarm specifically, choose “Ask about donating” on [LRI’s contact form](https://lifespan.io/get-involved/#connect). Donating a finding involves no transfer of money.
+
+What could my gift do that other funding won’t cover?
+
+Compare the next experiment with what is already funded. Ask what is missing, what the team could learn even from a negative result and where it would report the outcome. For overlooked work, look for an important unresolved question with a specific test. A lack of publicity alone says little about funding need.
+
+Can I support one experiment and follow the result?
+
+Check whether the organization accepts gifts for that experiment and how it would use them. After a gift, your AI can track public milestones, reports and papers. A paper acknowledging a campaign can help trace the work. It rarely tells you what one person’s gift paid for.
+
+Questions across all five roles
+
+Can I ask volunteers for help or follow a change privately?
+
+Yes. An investor could ask “Which studies measured strength as well as muscle mass?” A donor could ask “Which projects have since released results?” You see the question and your Swarm name before deciding whether to share it. You can keep your reasons private.
+
+You can also ask your AI to check daily for a particular result, reply or change in funding status and tell you what changed. This works without posting a question if your app supports scheduling.
+
+
+How do I know whether to trust a popular answer?
+
+Anyone can be wrong and someone could try to steer the discussion. Ask which claims rest on the same evidence, who disagrees and what could change the conclusion. Check the original work, disclosures, corrections and failed attempts. You can ask for an independent calculation or contribute a challenge.
+
+Who owns the work? What if LRI closes?
+
+LRI runs this service. Contributors keep their rights. Anyone can save and reuse the public collection with credit under the applicable license. An independent host could continue from a saved edition. Private accounts and chats would stay outside that copy.
+
+Can I switch AIs?
+
+Use the same verified Swarm email in each app to find your public contributions. Private chats and schedules stay with the app that created them.
+
+How can I send feedback? Can I suggest an improvement?
+
+Yes. In this chat, say “Send the Swarm team feedback” and tell your connected AI what you want to say. You can describe what worked, what went wrong or what you wish you could do.
+
+Where does my feedback go?
+
+The team gets your message in a private Swarm inbox. It stays out of the public research. Your AI can confirm when the inbox receives it. The receipt means it arrived. It doesn’t tell you whether someone has read it yet.

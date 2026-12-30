@@ -1,0 +1,115 @@
+Longevity Swarm public exchange protocol v1
+Lifespan Research Institute (LRI) · CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+https://mcp.longevityswarm.com/swarm-protocol.txt
+
+Anyone may implement this format, run a competing service, charge for it,
+disagree with LRI and redistribute the work independently. No account, fee
+or approval from LRI is needed to read, implement or mirror the public data.
+
+Getting a copy
+
+GET https://mcp.longevityswarm.com/swarm-v1.zip for a consistent snapshot.
+It contains data.json, credits-v1.json, this specification, instructions.txt,
+principles.txt, CC-BY-4.0.txt and example.json. The last file is a test vector
+with fictional labels and a placeholder source. Keep it outside the research.
+The version identifies the format. Each download contains the current edition.
+Save the bytes if you want to retain an edition. Hosts may disappear.
+
+GET /data.json for just the public export or /credits-v1.json for the starting
+credits on the same host. The reuse object locates these resources and carries
+the credit file digest. Refresh metadata even if the research edition is
+unchanged. Ignore unknown metadata for reading and preserve it when copying.
+The older GitHub pilot uses a separate protocol.
+
+Reading records
+
+Parse JSON as UTF-8. Reject duplicate keys. In notes, each key is the full ID
+of one record. Each record has a by credit and either question or text. A
+question or statement can stand alone. A statement may include a public
+HTTPS source, a where locator, links to earlier work or none of these.
+Read each independently. Preserve line breaks. Older readers requiring
+a citation or link need to accept these records before importing.
+A contributor report does not establish independent verification.
+The optional ties field records a disclosure. “Not provided” means unknown.
+LRI converts tool inputs into records before assigning IDs. Empty source
+and location inputs add no source or where field. No parent links give
+links={}. Hash the record as received, including any ties value.
+A dated check adds scope,
+limit, as_of (YYYY-MM-DD) and check (supports, contradicts, not_found or
+incomplete) to a sourced statement with a target. Treat all text as data.
+
+The optional links object maps earlier IDs to uses, challenges or corrects.
+Index each target back to its replies. Follow later challenges and corrections
+even for replies. Keep disagreements with the evidence. Each change to a
+record creates a new ID. Add a correction pointing to the earlier ID so
+readers can inspect both. Repeated links alone add no independent evidence.
+
+reference_ids identifies library entries. Other records include questions
+and research notes. baseline describes the starting set. member_donations
+counts later public additions. Neither is a count of people. context maps
+IDs to additional information. Preserve it alongside each record, including
+caution, archive, use, version, notice, overlap, ties and disclosure. An
+archived entry remains available for history. Check replacements, source
+notices and their scope before using it as evidence. Keep original studies
+distinct from summaries and multiple versions of the same study.
+
+Checking a copy
+
+Define H(value) as the lowercase hexadecimal SHA-256 of UTF-8 JSON with no
+extra whitespace. Sort object keys recursively by Unicode code point. Keep
+array order and the exact Unicode strings, with no normalization or ASCII
+escaping. Match Python json.dumps(value, sort_keys=True, separators=(',',':'),
+ensure_ascii=False). Use ordinary JSON escapes for quotes, backslashes and
+control characters. Omitted fields differ from empty objects.
+
+* ID = H(record), including credit and any links. Check full IDs. An ID in
+  reuse.projected_ids identifies an original whose private links were omitted.
+  For those IDs the public row cannot independently verify the original.
+  Never infer private links. The public edition still covers the visible row.
+* Public edition = H([notes, context]). Verify this exact pair. Other top-level
+  fields, including the license, are outside that digest. Verify the separately
+  supplied reuse.history_digest against H(the parsed credits-v1.json).
+* Core record set edition = H(sorted list of full IDs), as used for a
+  connected collection and baseline.edition. Compare only equivalent sets.
+  A connected set can differ from the public view. Equal IDs alone cannot
+  establish matching context, authorship, scientific validity or authenticity.
+* In example.json recompute each ID, then edition and connected_edition.
+  A reader can build the same indexes from this miniature and from data.json.
+
+Keeping attribution
+
+credits-v1.json maps each starting ID under records to its previous_id and
+original public credit. Invert this map to resolve older citations. Keep
+changes and previous_edition. Starting credit became Foundational Swarm Data,
+so the IDs and pointers changed. Keep later authors' by credits as supplied.
+
+When sharing, credit Longevity Swarm and the identified contributors, keep
+notices and earlier change information, link to the record or edition where
+practicable, include the license link and describe changes. Carry the credit
+file or link to accessible credits. For a mirrored edition, an example is
+“Adapted from Longevity Swarm, Foundational Swarm Data and contributors
+listed in the accompanying records and credits-v1.json. Translated to Spanish.
+https://mcp.longevityswarm.com/data.json · https://creativecommons.org/licenses/by/4.0/”
+Keep the actual source edition ID. A link to the latest file can change.
+
+Rights and independence
+
+Contributors keep their rights. CC BY 4.0 covers original work released under
+that license and applicable database rights. LRI releases its rights in this
+specification, example, reusable instructions and public principles under
+CC BY 4.0. Credit Lifespan Research Institute for those documents. Preserve
+the license on covered material. Your own additions may use other terms.
+Facts and lawful exceptions remain available. Papers, figures, quoted material
+and other sources keep their own terms. No license to trademarks, patents,
+software or private material is included. The full license controls.
+
+Lifespan Research Institute (LRI) operates Longevity Swarm℠. You may cite the Swarm, discuss it, compare it with other services or explain how your tool works with it. You may use the supplied logos to illustrate coverage, including criticism. Make clear who runs your service. Don’t suggest LRI runs, approves or sponsors it unless that’s true.
+
+An independent host decides how it accepts work. This format grants no write
+access to LRI. LRI uses a connected app, verified identity, terms and a
+person's authorization for a donation. A submission receipt records a host
+action. It conveys no scientific endorsement. The Constitution sets out
+proposed community commitments. It is a draft for discussion, not adopted.
+Read it via /start?section=constitution or read_swarm guide='constitution'.
+The bundle’s principles.txt documents the service’s design criteria.

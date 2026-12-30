@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 224" fill="none">
+  <defs>
+    <radialGradient id="glow"><stop stop-color="#b47cff" stop-opacity=".27"/><stop offset="1" stop-color="#b47cff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="shirt" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#f2dbff"/><stop offset="1" stop-color="#b17bff"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#edfcff"/><stop offset="1" stop-color="#9da5f5"/></linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#2a3760"/><stop offset="1" stop-color="#101936"/></linearGradient>
+    <linearGradient id="joint" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#768cc7"/><stop offset="1" stop-color="#545a85"/></linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="118" cy="112" rx="119" ry="111" fill="url(#glow)"/>
+    <path d="M35 164a98 98 0 1 1 170 0" stroke="#b47cff" stroke-opacity=".32" stroke-width="1.35" stroke-dasharray="2 7"/>
+    <g fill="#b47cff"><path d="M33 72l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM191 31l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z"/><circle cx="207" cy="116" r="2.4"/><circle cx="52" cy="45" r="2.5"/></g>
+    <!-- A robot with a magnifying glass in its hand. -->
+    <ellipse cx="120" cy="209" rx="62" ry="5.5" fill="#9996f4" opacity=".28"/>
+    <path d="M125 58V28" stroke="#a6b5f8" stroke-width="5"/>
+    <circle cx="125" cy="24" r="13" fill="url(#shirt)" opacity=".28"/><circle cx="125" cy="24" r="7" fill="url(#shirt)"/>
+    <g fill="url(#joint)" stroke="#c1dbfd" stroke-width="2.3">
+      <rect x="42" y="71" width="27" height="41" rx="12"/>
+      <rect x="173" y="69" width="28" height="45" rx="12"/>
+    </g>
+    <path d="M191 84v14" stroke="url(#shirt)" stroke-width="5"/>
+    <path d="M124 117v35m-15 7-31 0m84-3 25 11" stroke="#495177" stroke-width="20"/>
+    <rect x="92" y="136" width="77" height="61" rx="28" fill="url(#body)" stroke="white" stroke-width="2.5"/>
+    <path d="M85 149q-19-12-27 6c-6 15 14 33 32 13zM176 146q16-12 23 1c10 18-7 44-19 37q-11-5-4-38z" fill="url(#body)" stroke="#c2ddff" stroke-width="2.5"/>
+    <rect x="102" y="147" width="49" height="34" rx="13" fill="#343662"/>
+    <path d="M126 152l4 9 10 3-10 4-4 9-4-9-10-4 10-3z" fill="url(#shirt)"/>
+    <rect x="53" y="42" width="136" height="91" rx="22" fill="url(#body)" stroke="#fcfaff" stroke-width="3"/>
+    <rect x="61" y="53" width="108" height="68" rx="16" fill="url(#screen)" stroke="#8397d3" stroke-width="3"/>
+    <path d="M76 70q4-6 15-6" stroke="white" stroke-width="4" stroke-opacity=".45"/>
+    <g fill="url(#shirt)">
+      <rect x="85" y="76" width="12" height="23" rx="6"/>
+      <rect x="128" y="76" width="12" height="23" rx="6"/>
+    </g>
+    <path d="M107 100q6 6 11-1" stroke="#eff7ff" stroke-width="3.6"/>
+    <path d="M73 102h7m66 0h6" stroke="url(#shirt)" stroke-width="4"/>
+    <g transform="translate(25 122)">
+      <path d="M52 48l30 28" stroke="#553aab" stroke-width="15"/><path d="M51 47l30 28" stroke="#ceb8ff" stroke-width="9"/>
+      <circle cx="32" cy="28" r="28" fill="#483785" stroke="#212955" stroke-width="12"/>
+      <circle cx="32" cy="28" r="28" stroke="#eedbff" stroke-width="6"/>
+      <path d="M25 23c1-10 17-10 16 0 0 6-9 6-9 12" stroke="#aeefff" stroke-width="4.6"/><circle cx="32" cy="43" r="2.7" fill="#aeefff"/>
+      <path d="M16 19q4-8 14-9" stroke="#ddb6ff" stroke-width="3"/>
+    </g>
+    <ellipse cx="99" cy="188" rx="11" ry="14" fill="url(#body)" transform="rotate(-27 99 188)"/>
+  </g>
+</svg>

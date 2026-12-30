@@ -1,0 +1,32 @@
+Longevity Swarm
+Original software copyright 2026 the Longevity Swarm contributors.
+Original software and original developer documentation are distributed under
+the Apache License, Version 2.0. This includes original HTML, CSS, scripts,
+AI instructions, prompts and protocol text in service/, website/, docs/
+and tools/, subject to the exceptions below. See LICENSE.
+
+Research and references
+Authorized public research contributions and applicable database rights are
+licensed under CC BY 4.0. See DATA-LICENSE.md, service/foundation/CC-BY-4.0.txt
+and service/foundation/credits-v1.json. Individual contributors retain their
+rights. Third-party papers, references and datasets keep their own terms.
+In service/foundation/, open-data.json, credits-v1.json, citations.json
+and example.json contain data or references, outside the software grant.
+See DATA-LICENSE.md for the scope of CC BY 4.0. Research examples and
+legacy records in website/seed/tasks/ retain their respective rights.
+
+Third-party software
+The legacy SHRINCS engine in website/engine carries the MIT license.
+Copyright (c) 2026 shrincs.review contributors. See website/engine/LICENSE.
+The Inter typeface carries the SIL Open Font License 1.1. See
+website/www/Inter-LICENSE.txt. Dependencies retain their own licenses.
+See service/connector/requirements.txt and website/engine/rust-api/Cargo.lock.
+
+Identity and media
+The software license grants no right to imply endorsement by Lifespan
+Research Institute. Names, marks, official logos, images, recordings,
+third-party screenshots and service-specific legal notices remain subject
+to their respective rights. See https://longevityswarm.com/media for logo
+use. Media listed in media.json is fetched separately if requested.
+The service terms cover use of the hosted Swarm. They are not the license
+for independent copies of the software.

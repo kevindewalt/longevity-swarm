@@ -1,0 +1,265 @@
+"""Operational checks. Private fixtures only."""
+from pathlib import Path
+from types import SimpleNamespace
+import secrets
+import tempfile
+import unittest
+
+from foundation import knowledge as kb
+from foundation.store import Store
+from connector.seed import PAPER, BOOK
+from swarm.commons import key
+
+
+class Parallel(unittest.TestCase):
+    # Principles 3, 4, 5, 6 and 8. Do not bypass a dispute or invalidate unrelated work.
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.store = Store("https://example.test", Path(folder.name)/'db', secrets.token_hex(24))
+        self.a = dict(member='One', app='claude', client='a')
+        self.b = dict(member='Two', app='chatgpt', client='b')
+        with self.store.tx() as db:
+            from foundation.participation import accept
+            for actor in (self.a,self.b):
+                actor["terms"] = accept(db,actor["member"],actor["app"],"connect")
+            self.base = kb.read(db, self.a)['edition']
+            kb.read(db, self.b)
+            notes = db.all('note')
+            self.p = next(i for i,n in notes.items() if n.get('source') == PAPER)
+            self.x, self.y = [i for i,n in notes.items() if n.get('source') == BOOK]
+
+    def args(self, target, relation='uses'):
+        return (self.base,'Independent note',[SimpleNamespace(id=target,relation=relation)],target,'Test','None')
+
+    def test_direct(self):
+        with self.store.tx() as db:
+            left = kb.submit(db,self.a,*self.args(self.p))
+            right = kb.submit(db,self.b,*self.args(self.x))
+            self.assertNotEqual(left['receipt']['edition'],right['receipt']['edition'])
+            self.assertEqual(kb.submit(db,self.b,*self.args(self.x)),right)
+            self.assertEqual(len(db.all('receipt')), 2)
+
+    def test_browser(self):
+        with self.store.tx() as db:
+            draft = kb.preview(db,self.a,*self.args(self.p),'')
+            kb.submit(db,self.b,*self.args(self.x))
+            name,row = next(iter(db.all('draft').items()))
+            kb.decide(db,'draft',name,row,'share')
+            self.assertEqual(draft['note'],db.get('note',draft['id']))
+
+    def test_same_source_and_new_parent(self):
+        with self.store.tx() as db:
+            kb.preview(db,self.a,*self.args(self.x),'')
+            result = kb.submit(db,self.b,*self.args(self.y,'corrects'))
+            for i in (self.x,self.y,result['id']):
+                with self.assertRaisesRegex(ValueError,'new edition'):
+                    kb.submit(db,self.a,*self.args(i))
+            name,row = next(iter(db.all('draft').items()))
+            with self.assertRaises(ValueError):
+                kb.decide(db,'draft',name,row,'share')
+            kb.decide(db,'draft',name,row,'decline')
+
+    def test_no_shortcuts(self):
+        with self.store.tx() as db:
+            self.assertFalse(db.all("visit"))
+            kb.request_review(db,self.a,"visit",db.head())
+            kb.submit(db,self.b,*self.args(self.x))
+            for invalid in (dict(self.a,app='chatgpt'),dict(self.a,member='Other')):
+                with self.assertRaises(ValueError):
+                    kb.submit(db,invalid,*self.args(self.p))
+            name,row=next(iter(db.all('visit').items()))
+            with self.assertRaises(ValueError):
+                kb.decide(db,'visit',name,row,'remember')
+            db.put('seen','One/claude',dict(self.a,edition=self.base))
+            with self.assertRaises(ValueError):
+                kb.submit(db,self.a,*self.args(self.p))
+
+
+    def test_context_change_without_new_note(self):
+        with self.store.tx() as db:
+            db.put('context',self.p,{'caution':'New caveat'})
+            with self.assertRaises(ValueError):
+                kb.submit(db,self.a,*self.args(self.p))
+            kb.read(db,self.a)
+            kb.submit(db,self.a,*self.args(self.p))
+
+    def test_new_correction_to_prior_reply(self):
+        with self.store.tx() as db:
+            prior=dict(text="Second source",by="Reader",links={self.p:"uses"},
+                       source="https://example.test/second",where="Page 1",ties="None")
+            db.put('note',key(prior),prior)
+            ed=kb.read(db,self.a)['edition']
+            kb.read(db,self.b)
+            kb.submit(db,self.b,ed,*self.args(key(prior),'challenges')[1:])
+            with self.assertRaises(ValueError):
+                kb.submit(db,self.a,ed,*self.args(self.p)[1:])
+
+    def test_daily_rotation(self):
+        from foundation import daily, search
+        with self.store.tx() as db:
+            for i in range(12):
+                q = dict(question=f"Research question {i}?")
+                db.put("note", key(q), q)
+            search.apply_context(db, {key(q): dict(archive=True)})
+            first = daily.selection(db, "One", 1)
+            self.assertEqual(len(first), 5)
+            self.assertEqual(first, daily.selection(db, "One", 1))
+            self.assertFalse(first.keys() & daily.selection(db, "One", 2).keys())
+            self.assertTrue(all("question" in n for n in first.values()))
+            for day in range(10):
+                self.assertNotIn(key(q), daily.selection(db, "One", day))
+            self.assertFalse(db.all("receipt"))
+
+    def test_registration_pressure(self):
+        # Principles 2, 3, 6. Protect a shared grant and a sign-in in progress.
+        from foundation.auth import registration_room, retire_unused, RETAIN_CLIENTS, MAX_PENDING
+        with self.store.tx() as db:
+            persistent = RETAIN_CLIENTS + 1
+            for i in range(persistent):
+                db.put("client",str(i),{})
+            db.put("grant","One/claude",dict(client="0"))
+            db.put("ticket","pending",dict(client="1"))
+            db.put("code","active",dict(client="2"))
+            self.assertTrue(registration_room(db))
+            self.assertEqual(len(db.all('client')),persistent)
+            retire_unused(db)
+            self.assertEqual(set(db.all('client')), set(map(str,range(persistent)))-{'3'})
+            # Installed clients never consume pending registration capacity.
+            for i in range(450):
+                db.put("client", "installed-" + str(i), {})
+            self.assertTrue(registration_room(db))
+            for i in range(MAX_PENDING):
+                db.put("client",str(i+persistent),{},4000000000)
+            self.assertFalse(registration_room(db))
+
+
+class Recovery(unittest.TestCase):
+    # Principles 3, 4, 5, 6, 8. Fail closed on an uncertain commit. No old grant reuse.
+    def setUp(self):
+        import shutil
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        self.log = self.folder/'side.db'
+        self.args = ('https://example.test',self.folder/'primary.db',secrets.token_hex(24))
+        with Store(*self.args).tx() as db:
+            self.ed = db.head()['edition']
+            self.target = next(iter(db.all('note')))
+            db.put('member','Allowed',True)
+            db.put('grant','Allowed/claude',{'client':'old'})
+            db.put('browser','old',{'member':'Allowed'})
+        self.host = Store(*self.args,journal=self.log,maintenance='enable',expected=self.ed)
+        self.copy = self.folder/'copy.db'
+        shutil.copyfile(self.args[1],self.copy)
+
+    def restore(self):
+        return Store(self.args[0], self.copy, self.args[2], journal=self.log,
+                     maintenance='restore', expected=self.ed)
+
+    def test_public_release_recovery(self):
+        # Principle 9. Restore the publication and terms evidence together, never access.
+        from foundation import participation
+        with self.host.tx() as db:
+            actor = dict(member="Allowed",app="claude",client="old")
+            actor["terms"] = participation.accept(db,"Allowed","claude","connect")
+            kb.read(db,actor)
+            r = kb.submit(db,actor,self.ed,"Public finding",[SimpleNamespace(id=self.target,relation="uses")],
+                          "", "Figure 1", "None", "https://example.org/paper")
+        with self.restore().tx() as db:
+            self.assertFalse(db.all("grant"))
+            self.assertTrue(participation.current(db,actor))
+            self.assertEqual(db.all("public"), {r["id"]:r["note"]})
+            self.assertEqual(db.receipts("Allowed")[0]["terms_event"],actor["terms"])
+
+    def test_original_question_recovery(self):
+        # Principles 7 and 9. Original questions and their public credit survive restore.
+        from foundation import participation
+        with self.host.tx() as db:
+            actor = dict(member="Allowed", app="claude", client="old")
+            kb.read(db, actor)
+            with self.assertRaises(ValueError):
+                kb.submit_question(db, actor, self.ed, "How are survey dates chosen?", "None")
+            actor["terms"] = participation.accept(db, "Allowed", "claude", "connect")
+            result = kb.submit_question(db, actor, self.ed, "How are survey dates chosen?", "None")
+        with self.restore().tx() as db:
+            self.assertEqual(db.all("public"), {result["id"]: result["note"]})
+            self.assertEqual(db.get("note", result["id"]), result["note"])
+            self.assertEqual(db.receipts("Allowed")[0]["id"], result["id"])
+            self.assertFalse(db.all("grant"))
+
+    def test_only_access_changed(self):
+        with self.host.tx() as db:
+            db.drop('grant','Allowed/claude')
+        with self.assertRaises(ValueError):
+            Store(self.args[0], self.copy, self.args[2], journal=self.log)
+        with self.restore().tx() as db:
+            self.assertFalse(db.all('grant') or db.all('browser'))
+            self.assertEqual(db.all('member'),{'Allowed':True})
+        with self.assertRaises(ValueError):
+            with self.host.tx(): pass
+
+    def test_wrong_log_and_missing_config(self):
+        with self.assertRaises(ValueError):
+            Store(*self.args)
+        with self.assertRaises(ValueError):
+            Store(*self.args,journal=self.folder/'missing')
+        with self.assertRaises(ValueError):
+            Store(*self.args,journal=self.log,maintenance='enable',expected=self.ed)
+        with self.assertRaises(ValueError):
+            Store(*self.args,journal=self.log,maintenance='restore',expected='bad')
+        self.log.rename(self.folder/'absent')
+        with self.assertRaises(ValueError):
+            with self.host.tx() as db: db.put('member','new',True)
+
+    def test_context_and_credit(self):
+        from foundation.search import apply_context
+        with self.host.tx() as db:
+            apply_context(db,{self.target:dict(findings=True)})
+            db.put('context',self.target,dict(findings=True,ties='Updated'))
+            db.put('mailbox','Allowed','fixture@example.test')
+        self.assertNotIn(b'fixture@example.test',self.log.read_bytes())
+        with self.restore().tx() as db:
+            self.assertEqual(db.get('mailbox','Allowed'),'fixture@example.test')
+            self.assertEqual(db.get('context',self.target)['ties'],'Updated')
+            self.assertTrue(db.get('meta','curated'))
+
+    def test_missing_middle_and_truncated_tail(self):
+        import sqlite3
+        from contextlib import closing
+        for who in ['A','B']:
+            with self.host.tx() as db: db.put('member',who,True)
+        with closing(sqlite3.connect(self.log)) as c, c:
+            c.execute("DELETE FROM ledger WHERE n=2")
+        with self.assertRaises(ValueError): self.restore()
+        with closing(sqlite3.connect(self.log)) as c, c:
+            c.execute("DELETE FROM ledger WHERE n=3")
+        with self.assertRaises(ValueError): self.restore()
+
+    def test_ambiguous_commit(self):
+        from unittest.mock import patch
+        with self.assertRaises(OSError), patch('foundation.recovery.confirm',side_effect=OSError):
+            with self.host.tx() as db:
+                db.put('disabled','One',True)
+        with self.assertRaises(ValueError): self.restore()
+        with self.assertRaises(ValueError): Store(*self.args,journal=self.log)
+        original = Store(*self.args, journal=self.log, maintenance='settle-original', expected=self.ed)
+        with original.tx() as db:
+            self.assertTrue(db.get('disabled','One'))
+        with self.restore().tx() as db:
+            self.assertTrue(db.get('disabled','One'))
+
+    def test_failed_primary_commit(self):
+        from unittest.mock import patch
+        from foundation import recovery
+        stage = recovery.stage
+        def interrupt(db):
+            stage(db)
+            raise OSError("synthetic commit interruption")
+        with self.assertRaises(OSError), patch('foundation.recovery.stage',interrupt):
+            with self.host.tx() as db:
+                db.put('member','Uncommitted',True)
+        with self.assertRaises(ValueError): self.restore()
+        Store(*self.args,journal=self.log,maintenance='settle-original',expected=self.ed)
+        with self.restore().tx() as db:
+            self.assertNotIn('Uncommitted',db.all('member'))

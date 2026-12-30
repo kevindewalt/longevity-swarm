@@ -1,0 +1,7 @@
+Subject: Getting started with the Longevity Swarm
+
+Thanks for giving the Longevity Swarm a try.
+
+{model_tip} Copy this prompt into ChatGPT, Claude or your preferred AI app.
+
+{prompt}

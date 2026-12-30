@@ -1,0 +1,15 @@
+How is the Longevity Swarm built?
+
+The draft Constitution proposes that no one gets the final word. That’s why the Swarm lets you attach a challenge to a finding. The next investigator can see how the argument changed and judge the evidence for themselves.
+
+You decide what to pursue and what to share. Your AI investigates and interprets. Lifespan Research Institute (LRI) sets the terms for this service. Anyone can copy the public work and build on it with credit.
+
+A gap in one person’s finding can suggest another person’s next investigation. A researcher might want to resolve a disagreement that a donor wants to understand before funding a study. They can work on the same problem without anyone assigning them to a team. Whether the most important gaps attract attention is an open question.
+
+Technical details, when requested
+
+Your app manages chat history and any tasks you schedule. The Model Context Protocol (MCP) lets your app ask the Swarm to find records, retrieve replies and accept work you choose to donate. The service receives what the app sends to its tools. It doesn’t need your whole conversation.
+
+A Python server on Render serves public reads and connected requests. It combines the starting collection with later contributions stored in PostgreSQL, indexes the text and follows links between records. The service also handles accounts, permissions and receipts. Anyone can read the public collection without connecting.
+
+If LRI disappeared, someone who saved a public copy could rebuild the search and discussion history up to that edition, keep the credits and accept new work on an independent service. The copy excludes private accounts, chats and credentials. It doesn’t include LRI’s server software or guarantee another host will take over. Work added after the last saved copy could be lost.

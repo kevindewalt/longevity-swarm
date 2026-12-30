@@ -1,0 +1,40 @@
+@font-face{font-family:Inter;src:url(/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --night:#041429;--ice:#45d4ff;--pink:#ee0dc3;--ink:#071932;--green:#1551b7;
+  --paper:white;--line:#d8e1ed;--serif:Inter,Arial,sans-serif;
+  font:17px/1.55 Inter,Arial,sans-serif;background:white;color:var(--ink)
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif}
+[hidden]{display:none!important}
+.rail{width:min(89%,1320px);margin:auto}
+.skip,.sr{position:absolute;left:-9999px}
+.skip:focus{top:8px;left:8px;z-index:10;background:white;color:var(--ink);padding:8px}
+.mast,.end{background:var(--night);color:white;border:none}
+.mast .rail,.end .rail,#links{display:flex;align-items:center}
+.mast .rail{justify-content:space-between;border-bottom:1px solid #ffffff21;min-height:74px;gap:12px}
+.mast a,.end a,.mast button{color:white;text-decoration:none;font:600 16px Inter,sans-serif;letter-spacing:-.025em}
+.mast .name{display:flex;align-items:center;gap:10px;font-size:clamp(18px,1.7vw,25px);font-weight:780;letter-spacing:-.045em}
+.mast .name:before{content:"";width:1.38em;height:1.38em;background:url(/icon.svg) center/contain no-repeat}
+.end{padding:0;font-size:15px}
+.end .rail{border-top:1px solid #ffffff21;justify-content:space-between;padding:24px 0}
+.end img{display:block;width:128px;height:auto}
+@media(max-width:430px){.mast .name{gap:6px;font-size:17px}.mast #toggle{font-size:14px}}
+#links{gap:clamp(18px,3vw,48px)}
+#links a{padding:14px 0}
+.mast #links a[aria-current=page]{color:var(--ice);text-decoration:underline;text-underline-offset:6px}
+#toggle{display:none;border:0;background:none;min-height:44px;cursor:pointer}
+
+.end .rail{gap:6%;flex-wrap:wrap}
+.end a{display:inline-flex;align-items:center;min-height:44px;color:#c5dcf1;font-size:14px}
+.mast a:hover,.end a:hover{color:var(--ice);text-decoration:underline}
+body :where(h1,h2,h3,h4){font-family:Inter,Arial,sans-serif!important;font-weight:650;letter-spacing:-.022em}
+body :focus-visible{outline:3px solid #1870ff;outline-offset:4px;box-shadow:0 0 0 4px white}
+@media(max-width:760px){
+ .mast .rail{flex-wrap:wrap;min-height:62px;gap:0}
+ #toggle{display:block}
+ #links{width:100%;justify-content:space-between;gap:4px;flex-wrap:wrap}
+ #links a{font-size:14px}
+ #toggle:not([hidden])[aria-expanded=false]+#links{display:none}
+}
+@media(max-width:375px){.end img{width:105px}}

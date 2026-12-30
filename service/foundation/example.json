@@ -1,0 +1,30 @@
+{
+  "notes": {
+    "bb7e5788376f4186eb133a188708a795a422735ff857e257c76b4adcb80e86a1": {
+      "question": "Which sample is labeled café?",
+      "by": "Example A",
+      "links": {}
+    },
+    "7190ea9882c4aefcc867cd5f7fd008a2f4c7cc3e349355351890fee29c103c8e": {
+      "text": "Sample 1.",
+      "by": "Example B",
+      "source": "https://example.org/table",
+      "where": "Row 1",
+      "links": {
+        "bb7e5788376f4186eb133a188708a795a422735ff857e257c76b4adcb80e86a1": "uses"
+      }
+    },
+    "efbc3c35b2291f5c1e832a42060285bddc5d23c9aeb6c5a8227e17982b8f4c2f": {
+      "text": "Sample 2.",
+      "by": "Example C",
+      "source": "https://example.org/table",
+      "where": "Row 2",
+      "links": {
+        "7190ea9882c4aefcc867cd5f7fd008a2f4c7cc3e349355351890fee29c103c8e": "corrects"
+      }
+    }
+  },
+  "context": {},
+  "edition": "81359a547060654119b87dbb0261ad695a6e1016bd7c60ad6d149621d94059a9",
+  "connected_edition": "a1d622e1c924954e587c4228e251cb2928323ae138cde688cd01379605c21d54"
+}
