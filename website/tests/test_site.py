@@ -51,7 +51,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.13", page)
+        self.assertIn("Draft v0.14", page)
         for tag in ("title", "h1"):
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
         self.assertIn("Swarm name in a private inbox", page)
@@ -63,7 +63,7 @@ class PublicSite(unittest.TestCase):
         opening, summary = intro.split("</h1>", 1)[1].split("<h2>In summary</h2>", 1)
         paragraphs = re.findall(r"<p>(.*?)</p>", opening)
         self.assertEqual(len(paragraphs), 3)
-        self.assertIn("volunteer their AI", paragraphs[0])
+        self.assertIn("volunteer your AI", paragraphs[0])
         self.assertIn("what your AI can already access", paragraphs[1])
         self.assertIn("control over how you participate", paragraphs[2])
         self.assertTrue(summary.strip().startswith("<ol>"))
@@ -78,18 +78,18 @@ class PublicSite(unittest.TestCase):
         for phrase in ("tree name", "Can LRI link my Swarm name to my email?</strong> Yes.",
                        "administrators with access", "We don’t publish your sign-in email",
                        "Expect errors and AI slop", "original study", "seven days",
-                       "Under development", "mailto:support@lifespan.io", "our code",
+                       "Planned improvements", "mailto:support@lifespan.io", "our code",
                        "blob/main/REVIEW.md", "blob/main/VERIFY.md", "mcp.longevityswarm.com/data.json",
-                       "what the servers report", "temporary copy", "sample accounts",
+                       "We can’t verify that it asked", "run your own copy", "your own security controls",
                        "we run the Longevity Swarm", "save the terms in the Swarm database", "Does deleting my chat remove my post?",
-                       "A connected AI can still post without asking", "What information does LRI keep?"):
+                       "One identifying detail", "What information does LRI keep?"):
             self.assertIn(phrase, page)
         questions = re.findall(r'<h2 id="([a-z-]+)">([^<]+[?])</h2>', page)
         self.assertEqual(len(questions), 5)
         self.assertEqual(len(dict(questions)), 5)
         nav = page.split('<nav aria-label="Security questions">')[1].split('</nav>')[0]
         self.assertEqual(re.findall(r'<a href="#([a-z-]+)">([^<]+)</a>', nav), questions)
-        self.assertIn("Show me everything the Swarm knows about my account", page)
+        self.assertIn("Show me my Swarm account report", page)
         self.assertIn("Disconnect every AI application from my Swarm account", page)
         self.assertIn("Review before sharing is the default", page)
         self.assertEqual(page.count('<dl class="flow">'), 1)
@@ -97,7 +97,7 @@ class PublicSite(unittest.TestCase):
         self.assertEqual(re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table),
                          ["Risk", "How LRI reduces it", "What you can do"])
         rows = re.findall(r'<tr[^>]*>(.*?)</tr>', table.split("</thead>")[1], re.S)
-        self.assertEqual(len(rows), 9)
+        self.assertEqual(len(rows), 10)
         self.assertNotIn("questions.txt", table)
         for row in rows:
             self.assertEqual(row.count('<th scope="row"'), 1)
@@ -108,8 +108,8 @@ class PublicSite(unittest.TestCase):
                        "We receive your search terms to answer your request.",
                        "We don’t publish them or save them in the Swarm database.",
                        "ask your AI to use general search terms.", "our code", "data.json",
-                       "seven files directly", "what the servers report", "private report",
-                       "share automatically", "temporary copy"):
+                       "can reveal differences", "Connecting schedules nothing", "private report",
+                       "share automatically", "Your AI can’t replace that credit with your real name"):
             self.assertIn(phrase, table)
         self.assertIn("consider letting you remove your email", page)
         # The personal comparison comes first. Checking sources is optional.
@@ -121,7 +121,7 @@ class PublicSite(unittest.TestCase):
         self.assertEqual(re.findall(r"https://[a-z./]+[a-z]", prompt), [
             "https://longevityswarm.com/security", "https://mcp.longevityswarm.com/questions.txt"])
         steps = ["Ask one short question", "Wait for my answer", "Don’t use memories",
-                 "which poses more risk", "Say if you can’t tell", "one precaution",
+                 "what my AI could pass along", "Say if you can’t tell", "private giving plans", "one precaution",
                  "without changing settings", "Offer to check", "Only if I say yes",
                  "raw GitHub source", "what you couldn’t verify", "Don’t request browser access"]
         positions = [prompt.index(step) for step in steps]
