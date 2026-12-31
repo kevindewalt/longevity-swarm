@@ -50,34 +50,56 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.20", page)
+        self.assertIn("Draft v0.21", page)
         self.assertNotIn("An encrypted archive also holds", page)
         self.assertIn("Older backups may contain deleted records", page)
-        self.assertIn("posts shared only with early members", page)
-        self.assertIn("draft ID and collection version", page)
-        records = page.split('<h2 id="account-data">')[1]
-        self.assertEqual(records.count("<summary"), 15)
+        self.assertNotIn('class="fields"', page)
+        self.assertIn('href="https://longevityswarm.com/data-model"', page)
+        self.assertIn("doesn’t save your search terms", page)
+        self.assertIn("no automatic deletion date", page)
+        self.assertIn("last five minutes", page)
+        self.assertIn("latest 200 actions", page)
+        self.assertIn("can follow up by email", page)
+        self.assertIn("You can volunteer your AI", page)
+        self.assertIn("About Swarm Privacy and Security", page)
+        self.assert_security_flow(page)
+
+    def test_public_data_model(self):
+        # Principles 2, 6 and 9. No scripts or login needed to retrieve any field.
+        records = self.get("/data-model")
+        self.assertEqual(records, self.get("/data-model/"))
+        self.assertIn('href="https://longevityswarm.com/data-model"', records)
+        self.assertIn('href="https://longevityswarm.com/security"', records)
+        self.assertIn("<title>Swarm Data Model</title>", records)
+        self.assertIn("<h1>Swarm Data Model</h1>", records)
+        self.assertNotRegex(records, r"(?i)<(script|form|iframe|blockquote)\b")
+        self.assertIn("posts shared only with early members", records)
+        self.assertIn("draft ID and collection version", records)
+        ids = re.findall(r' id="([^"]+)"', records)
+        self.assertEqual(len(ids), len(set(ids)))
+        for target in re.findall(r'href="#([^"]+)"', records):
+            self.assertIn(target, ids)
         for removed in ("GitHub pilot", "Research history", "test mailing"):
             self.assertNotIn(removed, records)
-        for term in ("don’t record the AI model", "last five minutes", "latest 200 actions",
-                     "no automatic deletion date", "doesn’t save your search terms",
+        for term in ("don’t record the AI model", "no automatic deletion date",
                      "We don’t look up your employer or investments", "LRI doesn’t verify disclosures",
                      "We can’t verify that it did", "your AI to show you all fields"):
             self.assertIn(term, records)
         # Public credit, email, publishing and feedback use different stored keys.
         groups = re.findall(r'<table class="fields" aria-labelledby="([a-z-]+)"[^>]*>(.*?)</table>', records, re.S)
-        self.assertEqual(len(groups), 15)
+        self.assertEqual(len(groups), 24)
+        fields = {}
         all_names = {}
         for group, body in groups:
-            public = group in {"public-fields", "collection-fields", "context-fields"}
-            why = "Why it’s public" if public else "Why LRI keeps it"
+            labels = ["What it is", "Why we keep it", "Who can see it", "How long it stays"]
             self.assertEqual(re.findall(r'<th scope="col"[^>]*>(.*?)</th>', body),
-                             ["Field name", "What it is", why])
+                             ["Field name", *labels])
             names = []
-            for row in re.findall(r'<tr role="row">(.*?)</tr>', body.split("<tbody")[1], re.S):
-                field, = re.findall(r'<th scope="row"[^>]*><code>([a-z_0-9.]+)</code></th>', row)
+            for row in re.findall(r'<tr role="row" id="[^"]+">(.*?)</tr>', body.split("<tbody")[1], re.S):
+                field, = re.findall(r'<th scope="row"[^>]*><code>([a-z_0-9.-]+)</code></th>', row)
                 cells = re.findall(r'<td role="cell"><span aria-hidden="true">(.*?)</span>([^<]+)</td>', row)
-                self.assertEqual([label for label, _ in cells], ["What it is", why])
+                self.assertEqual([label for label, _ in cells], labels)
+                fields[group, field] = [v for _, v in cells]
                 self.assertTrue(all(content.strip() for _, content in cells))
                 names.append(field)
             self.assertTrue(names)
@@ -100,6 +122,54 @@ class PublicSite(unittest.TestCase):
         self.assertIn("We no longer use it.", records)
         self.assertNotIn("visit.nonce", records)
         self.assertIn("Remember this visit", records)
+        # All 180 names from the combined page must stay discoverable.
+        prior = set("""action active_link affected_id at baseline.credit baseline.edition baseline.library_references
+baseline.questions baseline.records baseline.research_notes browser.member by case census.connected_at
+census.disabled_at census.legacy_connected census.observed_at challenge.browser challenge.code challenge.destination challenge.expires
+challenge.left challenge.member client.client_id client.client_id_issued_at client.client_name client.client_secret client.client_secret_expires_at
+client.client_uri client.contacts client.grant_types client.issuer client.jwks client.jwks_uri client.logo_uri
+client.policy_uri client.redirect_uris client.response_types client.scope client.software_id client.software_version client.token_endpoint_auth_method
+client.tos_uri code.app code.client code.expires code.member code.terms code.verified_email
+confirmations.attempted confirmations.email confirmations.state context context.archive context.caution context.disclosure
+context.findings context.journal_locations context.kind context.notice context.notice_scope context.overlap context.ties
+context.use context.version cooldown credit disabled disconnect.app disconnect.confirmation
+disconnect.member disconnect.snapshot edition event.action event.app event.at event.edition
+evidence_reference feedback.app feedback.at feedback.message feedback.swarm_name grant.access grant.app
+grant.callback_origin grant.client grant.expires grant.member grant.refresh grant.terms invitation.accepted_at
+invitation.at invitation.key invitation.owner_only invitation.receipt invitation.state invitation.test invitation_link
+joined joined.action joined.app joined.at joined.digest joined.member joined.version
+ledger.body ledger.confirmed ledger.n license license_url links mailbox
+marker.count marker.edition marker.seq member member_donations notes notices.provider_id
+notices.started notices.token operator outcome params.code_challenge params.redirect_uri params.redirect_uri_provided_explicitly
+params.resource params.scopes params.state private_beta.data private_beta.id private_beta.kind private_beta.seq
+private_beta.until_at question reason receipt.app receipt.at receipt.decision receipt.edition
+receipt.id receipt.license receipt.member receipt.terms_event receipt.terms_version receipt.visible reference_ids
+requests.created requests.email requests.receipt requests.roles retention_review reuse.bundle reuse.history
+reuse.history_digest reuse.projected_ids reuse.protocol scope seen.app seen.context seen.edition
+seen.member seen.private_run seen.seq selection.app selection.claim selection.member source
+text ticket.app ticket.client ticket.member ticket.notice ticket.pending_claim ticket.terms
+ticket.verified_browser ties url watermark.tip where""".split())
+        self.assertFalse(prior - set.union(*all_names.values()))
+        for group in ("public-fields", "context-fields", "collection-fields"):
+            for name in all_names[group]:
+                self.assertEqual(fields[group, name][2], "Anyone")
+        for group, name, access, duration in (
+            ("private-fields", "mailbox", "masked", "disabled"),
+            ("feedback-fields", "feedback.message", "LRI", "No automatic deletion"),
+            ("feedback-fields", "event.action", "LRI", "7 days"),
+            ("read-fields", "seen.edition", "You and LRI", "disconnected"),
+            ("signin-fields", "challenge.code", "You and LRI", "5 minutes"),
+            ("signin-fields", "grant.access", "LRI", "one hour"),
+            ("setup-fields", "code.expires", "LRI", "90 seconds"),
+            ("signup-fields", "_attempts", "LRI", "5-minute"),
+            ("members-fields", "newly_connected", "Members", "No automatic deletion"),
+            ("outreach-fields", "invited_unique", "LRI", "No automatic deletion"),
+        ):
+            _, _, audience, kept = fields[group, name]
+            self.assertIn(access, audience)
+            self.assertIn(duration, kept)
+
+    def assert_security_flow(self, page):
         for tag in ("title", "h1"):
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
         self.assertIn("can follow up by email", page)
@@ -165,8 +235,9 @@ class PublicSite(unittest.TestCase):
         self.assertEqual(page.count("<blockquote>"), 1)
         prompt = page.split('id="starter-prompt"')[1].split("<blockquote>")[1].split("</blockquote>")[0]
         self.assertNotIn("<", prompt)
-        self.assertEqual(re.findall(r"https://[a-z./]+[a-z]", prompt), [
-            "https://longevityswarm.com/security", "https://mcp.longevityswarm.com/questions.txt"])
+        self.assertEqual(re.findall(r"https://[a-z./-]+[a-z]", prompt), [
+            "https://longevityswarm.com/security", "https://longevityswarm.com/data-model",
+            "https://github.com/kevindewalt/longevity-swarm", "https://mcp.longevityswarm.com/questions.txt"])
         steps = ["Ask one short question", "Wait for my answer", "Don’t use memories",
                  "what my AI could pass along", "Say if you can’t tell", "private giving plans", "one precaution",
                  "without changing settings", "Offer to check", "Only if I say yes",

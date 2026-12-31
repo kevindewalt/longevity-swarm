@@ -65,25 +65,39 @@ tr{break-inside:avoid}
   h2,h2~h2{padding:0;border:0;margin:16pt 0 6pt}
 }
 
-details { border-top: 1px solid currentColor; padding: 1em 0; }
-summary { cursor: pointer; font-weight: 650; line-height: 1.45; }
-summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-details[open] summary { margin-bottom: 1em; }
-
 h3{color:white;font-weight:640;font-size:1.22rem;line-height:1.3;margin:2rem 0 .6rem}
-.fields thead th:first-child{width:26%}
-.fields td,.fields th{padding:.72rem}
-.fields td{line-height:1.46}
 main code{font:500 .92em/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:var(--ice)}
+.model header,.model main{width:min(90%,1180px)}
+.model p{max-width:78ch}
+.model nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:1.2rem;padding:1.45rem 0;border-bottom:1px solid var(--line)}
+.model nav a{font-size:.91rem;padding:.31rem 0}
+.model nav .section{color:white;font-size:1.05rem;font-weight:650;margin-bottom:.3rem}
+.model main h2:first-of-type{font-size:clamp(1.4rem,3vw,1.76rem);margin-top:2rem}
+.model :target{scroll-margin-top:1.25rem}
+.model h3:target,.model h2:target{color:var(--ice)}
+.model tr:target{background:#123857;scroll-margin-top:6rem}
+.back{font-size:.92rem}
+.fields thead th:first-child{width:21%}
+.fields thead th:nth-child(4){width:13%}
+.fields td,.fields th{padding:.78rem}
+.fields td{line-height:1.46}
 .fields code{font-size:.91em}
-details:has(.fields){border-color:var(--line)}
-details:has(.fields) summary{color:var(--ice)}
+@media screen and (min-width:961px){
+  .fields thead th{position:sticky;top:0}
+}
+@media screen and (min-width:761px) and (max-width:960px){
+  .model header,.model main{width:94%}
+  .fields td,.fields th{padding:.55rem;font-size:.88rem}
+}
 @media screen and (max-width:760px){
   .fields tbody tr{padding:1rem}
   .fields tbody th{font-size:1.12rem}
   .fields td,.fields th{padding:0}
-  .fields td>span{display:block;color:inherit;font-weight:650;font-size:.9rem;margin:.6rem 0 .05rem}
+  .fields td>span{display:block;font-weight:650;font-size:.9rem;margin:.6rem 0 .05rem}
 }
 @media print{
-  details:has(.fields) summary,main code,h3{color:black}
+  .model header,.model main{width:100%}
+  .fields td,.fields th{padding:.4rem}
+  .back{display:none}
+  main code,h3{color:black}
 }

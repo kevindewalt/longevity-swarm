@@ -8,7 +8,7 @@ This repository contains the code for the [public Swarm](https://longevityswarm.
 
 - [Review the code and data flow](REVIEW.md) with your AI or on your own.
 - [Check the release](VERIFY.md) against the website and MCP service.
-- [Read the security plan](https://longevityswarm.com/security) or [report a concern privately](SECURITY.md).
+- [Privacy and security](https://longevityswarm.com/security) · [Swarm Data Model](https://longevityswarm.com/data-model) · [report a concern privately](SECURITY.md).
 
 ## Try an independent copy
 

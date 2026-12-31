@@ -20,7 +20,7 @@ LANDING_ORIGIN = "https://longevityswarm.com"
 
 def ready():
     return all((BASE / "www" / name).is_file() for name in
-               ("index.html", "security.html", "landing.js", "film.js"))
+               ("index.html", "security.html", "data-model.html", "landing.js", "film.js"))
 
 
 class SiteServer(ThreadingHTTPServer):
@@ -85,6 +85,7 @@ class Gateway(BaseHTTPRequestHandler):
         if path=="/":path="/index.html"
         if path in ("/media", "/media/"):path="/media.html"
         if path in ("/security", "/security/"):path="/security.html"
+        if path in ("/data-model", "/data-model/"):path="/data-model.html"
         if path.rstrip("/")=="/participate":path="/participate.html"
         if path in ("/about","/about/"):path="/guiding-principles.html"
         if path.rstrip("/") in ("/how-it-works","/guiding-principles"):path=path.rstrip("/")+".html"

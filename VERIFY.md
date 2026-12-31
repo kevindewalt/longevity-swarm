@@ -13,7 +13,7 @@ git rev-parse HEAD
 python3 -B tools/verify.py
 ```
 
-The command checks the local inventory and both live reports, then downloads the public protocol, starting credits, icon, homepage, security page, stylesheet and landing script. It compares their actual bytes with your checkout. Any disagreement exits with an error. A rollout can temporarily serve different releases. Investigate a persistent mismatch before relying on the result.
+The command checks the local inventory and both live reports, then downloads the public protocol, starting credits, icon, homepage, security page, data model, stylesheet and landing script. It compares their actual bytes with your checkout. Any disagreement exits with an error. A rollout can temporarily serve different releases. Investigate a persistent mismatch before relying on the result.
 
 For local calculations alone use `python3 -B tools/verify.py --offline`. To reproduce the hashes yourself, read each component’s source-files.json in that component’s directory. For each relative path calculate SHA-256 of the raw file bytes in lowercase hexadecimal. Serialize the mapping of relative paths to digests as sorted, compact JSON with commas and colons, no spaces or final newline. Hash those bytes with SHA-256.
 

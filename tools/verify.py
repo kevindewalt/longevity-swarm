@@ -71,7 +71,7 @@ def main():
                     "/swarm-protocol.txt":"foundation/swarm-protocol.txt",
                     "/swarm-icon.png":"foundation/swarm-icon.png"},
         "website": {"/":"www/index.html", "/security":"www/security.html",
-                    "/security.css":"www/security.css", "/landing.js":"www/landing.js"}
+                    "/data-model":"www/data-model.html", "/security.css":"www/security.css", "/landing.js":"www/landing.js"}
     }
     for component, origin in SERVICES.items():
         listed = json.loads((ROOT/component/'source-files.json').read_text())
