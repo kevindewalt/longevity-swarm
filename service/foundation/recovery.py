@@ -69,6 +69,9 @@ def replay(db, changes):
             if kind == "metrics_meta" and ident == "archived-reading-v1" and value is True:
                 from foundation import retirement
                 retirement.archive(db)
+            if kind == "metrics_meta" and ident == "erased-reading-v1" and value is True:
+                from foundation import retirement
+                retirement.clear_archive(db, replay=True)
             if kind == "marker":
                 # Physical sequence numbers differ after replay. Rebuild from the logical prefix.
                 value.pop("seq", None)

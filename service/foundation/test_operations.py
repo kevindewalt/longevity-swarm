@@ -194,6 +194,80 @@ class Recovery(unittest.TestCase):
             self.assertEqual(db.get("feedback", "private")["message"], "after backup")
             self.assertEqual(retirement.review(db, None)["state"], "complete")
 
+    def test_frozen_archive_removal_and_replay(self):
+        # Principles 3, 4, 5, 6, 8. No extra records, even after a restore.
+        import json
+        import shutil
+        import sqlite3
+        from unittest.mock import patch
+        from foundation import baseline, recovery, retirement
+
+        def prior(kind, ident, value):
+            data = db.store.box.encrypt(json.dumps([kind, ident, value]).encode())
+            db.run("INSERT INTO private_beta(kind,id,data) VALUES(?,?,?)",
+                   ("prior/" + kind, ident, data))
+
+        note = {"by": "Author"}
+        target = key(note)
+        with self.host.tx() as db:
+            for n in range(4):
+                prior("seen", str(n), {})
+            prior("marker", "Author", {})
+            db.put("owner_letter", "old", {})
+            db.put("marker", "Allowed", {"edition": self.ed})
+            db.put("invitation", "Allowed", {"test": True})
+            prior("note", target, note)
+            prior("public", target, note)
+            for n in range(11):
+                prior("receipt", str(n), dict(member="Author", visible=n == 0,
+                      decision="share" if n == 0 else "decline", **({"id": target} if n == 0 else {})))
+        shutil.copyfile(self.args[1], self.copy)
+        with self.host.tx() as db:
+            old = recovery.checkpoint(db)
+            preview = retirement.review(db, None)
+            retirement.review(db, dict(checkpoint=old, digest=preview["digest"]))
+        middle = self.folder / "middle.db"
+        shutil.copyfile(self.args[1], middle)
+        with self.host.tx() as db:
+            check = recovery.checkpoint(db, old)
+            report = retirement.inventory(db)
+            self.assertEqual(report["original_digest"], preview["digest"])
+            self.assertEqual(report["archived"], retirement.EXPECTED)
+            with patch.dict(baseline.BASE["previous"], {target:"new"}):
+                self.assertEqual(retirement.prior_receipts(db)["outcomes"], {"public_at_reset":1, "declined":10})
+        request = dict(digest=report["digest"], checkpoint=check)
+        for bad in (dict(request, digest="wrong"), dict(request, checkpoint=old)):
+            with self.assertRaisesRegex(Exception, "Review archive|independent checkpoint"):
+                with self.host.tx() as db:
+                    retirement.erase(db, bad)
+        with self.assertRaisesRegex(RuntimeError, "interrupted"):
+            with self.host.tx() as db:
+                with patch.object(db, "put", side_effect=RuntimeError("interrupted")):
+                    retirement.erase(db, request)
+        with self.host.tx() as db:
+            self.assertEqual(retirement.inventory(db), report)
+            after = retirement.erase(db, request)
+            self.assertEqual(after["receipts"], report["receipts"])
+            self.assertTrue(after["erased"])
+            self.assertEqual(db.get("marker", "Allowed"), {"edition":self.ed})
+            self.assertEqual(db.get("grant", "Allowed/claude"), {"client":"old"})
+        with self.assertRaisesRegex(Exception, "Review archive"):
+            with self.host.tx() as db:
+                retirement.erase(db, request)
+        for backup in (self.copy, middle, self.args[1]):
+            restored, side = self.folder / "restore.db", self.folder / "redo.db"
+            shutil.copyfile(backup, restored)
+            shutil.copyfile(self.log, side)
+            if backup == self.copy:
+                with sqlite3.connect(restored) as conn:
+                    conn.execute("DELETE FROM private_beta WHERE kind='prior/seen'")
+            with Store(self.args[0], restored, self.args[2], journal=side,
+                       maintenance="restore", expected=self.ed).tx() as db:
+                self.assertEqual(retirement.inventory(db), after)
+                self.assertFalse(retirement.rows(db, True))
+                self.assertFalse(retirement.rows(db))
+                self.assertEqual(db.get("invitation", "Allowed"), {"owner_only":True})
+
     def test_archive_failure_rolls_back(self):
         from foundation import retirement
         from unittest.mock import patch

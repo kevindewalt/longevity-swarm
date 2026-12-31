@@ -50,7 +50,9 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.19", page)
+        self.assertIn("Draft v0.20", page)
+        self.assertNotIn("An encrypted archive also holds", page)
+        self.assertIn("Older backups may contain deleted records", page)
         records = page.split('<h2 id="account-data">')[1]
         self.assertEqual(records.count("<summary"), 15)
         for removed in ("GitHub pilot", "Research history", "test mailing"):

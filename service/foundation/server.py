@@ -857,6 +857,11 @@ def build(origin, public, dsn, material, ttl=3600, *, deliver=None, invite=None,
             if action == "checkpoint" and member is None:
                 from foundation import recovery
                 return JSONResponse(recovery.checkpoint(db, ref))
+            if action in ("archive-review", "erase-archive") and member is None:
+                from foundation import retirement
+                if action == "archive-review":
+                    return JSONResponse(retirement.inventory(db))
+                return JSONResponse(retirement.erase(db, ref))
             if action == "retire" and member is None:
                 from foundation import retirement
                 return JSONResponse(retirement.review(db, ref))

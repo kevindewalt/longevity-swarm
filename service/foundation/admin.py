@@ -13,7 +13,7 @@ from foundation.signing import sign
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["checkpoint", "retire", "integrity", "metrics", "feedback", "status", "pair", "enroll", "invite", "disable"])
+    p.add_argument("action", choices=["checkpoint", "archive-review", "erase-archive", "retire", "integrity", "metrics", "feedback", "status", "pair", "enroll", "invite", "disable"])
     p.add_argument("member", nargs="?")
     p.add_argument("code", nargs="?")
     args = p.parse_args()
@@ -48,6 +48,17 @@ def main():
             os.fsync(f.fileno())
         os.replace(f.name, path)
         print(json.dumps(current))
+        return
+    if args.action == "archive-review":
+        if args.member or args.code:
+            p.error("Archive review takes no arguments.")
+        print(json.dumps(call(args.action)))
+        return
+    if args.action == "erase-archive":
+        if not args.member or not args.code:
+            p.error("Supply the saved checkpoint and the reviewed archive digest.")
+        ref = dict(checkpoint=json.loads(Path(args.member).read_text()), digest=args.code)
+        print(json.dumps(call(args.action, ref=ref)))
         return
     if args.action == "retire":
         ref = None
