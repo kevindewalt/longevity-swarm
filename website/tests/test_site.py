@@ -51,7 +51,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.10", page)
+        self.assertIn("Draft v0.11", page)
         self.assertIn('<time datetime="2026-12-31">December 31, 2026</time>', page)
         self.assertEqual(page.count("<h2"), 6)
         intro = page.split('<nav aria-label="Security questions">', 1)[0]
@@ -77,7 +77,7 @@ class PublicSite(unittest.TestCase):
                        "blob/main/REVIEW.md", "blob/main/VERIFY.md", "mcp.longevityswarm.com/data.json",
                        "what the servers report", "temporary copy", "sample accounts",
                        "we run the Longevity Swarm", "save the terms in the Swarm database", "Does deleting my chat remove my post?",
-                       "Can my AI post without asking me?", "What information does LRI keep?"):
+                       "A connected AI can still post without asking", "What information does LRI keep?"):
             self.assertIn(phrase, page)
         questions = re.findall(r'<h2 id="([a-z-]+)">([^<]+[?])</h2>', page)
         self.assertEqual(len(questions), 5)
@@ -87,9 +87,22 @@ class PublicSite(unittest.TestCase):
         self.assertIn("Show me everything the Swarm knows about my account", page)
         self.assertIn("Disconnect every AI application from my Swarm account", page)
         self.assertIn("Review before sharing is the default", page)
-        self.assertIn("We can’t verify that it showed you the post", page)
-        self.assertIn("<dt>Research and report</dt>", page)
-        self.assertIn("<dt>Share automatically</dt>", page)
+        self.assertEqual(page.count('<dl class="flow">'), 1)
+        table = page.split('<table aria-labelledby="risks"', 1)[1].split("</table>", 1)[0]
+        self.assertEqual(re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table),
+                         ["Risk", "How LRI reduces it", "What you can do"])
+        rows = re.findall(r'<tr[^>]*>(.*?)</tr>', table.split("</thead>")[1], re.S)
+        self.assertEqual(len(rows), 9)
+        for row in rows:
+            self.assertEqual(row.count('<th scope="row"'), 1)
+            self.assertEqual(row.count('<td '), 2)
+            self.assertEqual(re.findall(r'<span aria-hidden="true">(.*?)</span>', row),
+                             ["How LRI reduces it", "What you can do"])
+        for phrase in ("no direct access", "instructions hidden in posts", "exact post",
+                       "without sending us your research topic", "our code", "data.json",
+                       "seven files directly", "what the servers report", "private report",
+                       "share automatically", "temporary copy"):
+            self.assertIn(phrase, table)
         self.assertIn("consider letting you remove your email", page)
         # The personal comparison comes first. Checking sources is optional.
         self.assertIn('href="#starter-prompt"', intro)
