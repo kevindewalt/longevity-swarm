@@ -105,7 +105,7 @@ class Landing(unittest.TestCase):
         self.assertNotIn("mcp.longevityswarm.com/research",footer)
         # Principles 2 and 6. Keep the explanation inline and the signup focused.
         self.assertEqual(re.findall(r'href="([^"]+)"', footer), ["https://lifespan.io/", "/media", target,
-                         "/security", "https://github.com/kevindewalt/longevity-swarm"])
+                         "/security", "/data-model", "https://github.com/kevindewalt/longevity-swarm"])
         self.assertNotIn("<a ", home.split('<section id="join"', 1)[1].split('</section>', 1)[0])
         self.assertIn("How the Swarm works", home)
         self.assertIn(target, self.request("/participate")[2].decode())

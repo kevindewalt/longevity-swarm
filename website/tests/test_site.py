@@ -369,6 +369,9 @@ ticket.verified_browser ties url watermark.tip where""".split())
             with self.subTest(route=route):
                 footer = self.get(route).split("<footer", 1)[1].split("</footer>", 1)[0]
                 self.assertEqual(footer.count('<a href="/security">Security and Privacy</a>'), 1)
+                self.assertEqual(footer.count('<a href="/data-model">Swarm Data Model</a>'), 1)
+                self.assertLess(footer.index('/security'), footer.index('/data-model'))
+                self.assertLess(footer.index('/data-model'), footer.index('github.com'))
                 self.assertEqual(footer.count('<a href="https://github.com/kevindewalt/longevity-swarm">GitHub</a>'), 1)
                 self.assertEqual(footer.count("github.com"), 1)
 
@@ -379,6 +382,7 @@ ticket.verified_browser ties url watermark.tip where""".split())
         routes = ("/", "/media", *ROUTES)
         pages = {route: self.get(route) for route in routes}
         pages["/security"] = self.get("/security")
+        pages["/data-model"] = self.get("/data-model")
         public = Path(__file__).resolve().parents[1] / "www"
         for route in routes:
             page = pages[route]
