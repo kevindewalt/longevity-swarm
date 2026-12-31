@@ -50,15 +50,38 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.15", page)
-        self.assertEqual(page.count("<summary>"), 5)
-        for term in ("closed its activity feed", "don’t record the AI model",
-                     "Account status", "Disclosures", "200 recent actions", "archive of early reading activity", "no automatic deletion date"):
-            self.assertIn(term, page)
+        self.assertIn("Draft v0.16", page)
+        records = page.split('<h2 id="account-data">')[1]
+        self.assertEqual(records.count("<summary>"), 2)
+        for removed in ("GitHub pilot", "Research history", "test mailing"):
+            self.assertNotIn(removed, records)
+        for term in ("don’t record the AI model", "last five minutes", "latest 200 actions",
+                     "no automatic deletion date", "doesn’t save your search terms",
+                     "We don’t look up your employer or investments", "LRI doesn’t verify disclosures",
+                     "We can’t verify that it did", "your AI to show you all fields"):
+            self.assertIn(term, records)
+        tables = records.split("<details>", 1)[0]
+        for label, title, why, count in (
+                ("public-fields", "Public field", "Why it’s public", 7),
+                ("private-fields", "Private information", "Why LRI keeps it", 13)):
+            data = tables.split(f'aria-labelledby="{label}"')[1].split('</table>')[0]
+            self.assertEqual(re.findall(r'<th scope="col"[^>]*>(.*?)</th>', data), [title, why])
+            rows = re.findall(r'<th scope="row"[^>]*>([^<]+)</th>\s*<td[^>]*><span[^>]*>[^<]+</span>(.+?)</td>',data)
+            self.assertEqual(len(rows), count)
+            names = [field for field, reason in rows if reason.strip()]
+            self.assertEqual(len(set(names)), count)
+            if label == "public-fields":
+                self.assertEqual(names, ["Question or finding", "Swarm name", "Post ID",
+                    "Source link (optional)", "Page, figure or passage (optional)", "Related posts (optional)", "Disclosure (optional)"])
+                self.assertNotRegex(data, r"(?i)email|feedback|sign-in")
+            else:
+                for field in ("Sign-in email", "permissions", "Feedback message", "Saved visit",
+                              "collection version", "Security incident records", "Terms accepted and sharing decisions"):
+                    self.assertIn(field, data)
         for tag in ("title", "h1"):
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
-        self.assertIn("Swarm name in a private inbox", page)
-        self.assertIn("we can look up your sign-in email", page)
+        self.assertIn("Feedback message, Swarm name, app and time", page)
+        self.assertIn("can follow up by email", page)
         self.assertNotIn("without your Swarm name", page)
         self.assertIn('<time datetime="2026-12-31">December 31, 2026</time>', page)
         self.assertEqual(page.count("<h2"), 6)
