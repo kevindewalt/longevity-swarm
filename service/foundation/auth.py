@@ -18,7 +18,7 @@ from mcp.shared.auth import OAuthToken
 
 from foundation.domains import PUBLIC, endpoint
 from foundation.getting_started import guide, smtp_transport
-from connector.pairing import fingerprint
+from foundation.callbacks import fingerprint
 from foundation.clients import RegisteredClient, app_key, return_address, valid_callback
 
 

@@ -42,7 +42,9 @@ class LocalInstall(BetaHarness):
             found = self.ask(token, "read_swarm", {"guide": "find aging"})
             self.assertTrue(found["notes"])
             question = "What could explain differences between aging measures in this " + app + " example?"
-            post = self.ask(token, "submit_question", {"edition":found["edition"], "question":question})
+            self.ask(token, "submit_question", {"edition":found["edition"], "question":question}, error=True)
+            connected = self.ask(token)
+            post = self.ask(token, "submit_question", {"edition":connected["edition"], "question":question})
             self.assertTrue(post["receipt"]["visible"])
             self.assertTrue(self.ask(token, "check_receipt")["receipts"])
             self.assertTrue(self.ask(token, "send_feedback", {"message":"local-private-check"})["received"])

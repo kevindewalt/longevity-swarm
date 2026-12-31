@@ -4,14 +4,12 @@ Use a branch and a pull request. Describe the problem for a participant, the cha
 
 ## Test locally
 
-Activate the environment in the [quick start](README.md). The full suite uses Node.js, OpenSSL, and Rust 1.95.0 with Cargo for the website’s older pilot. Run from the repository root. The optional media download makes requests to the public Swarm hosts and verifies each file against [media.json](media.json). Review the [media terms](NOTICE) first.
+Activate the environment in the [quick start](README.md). The website tests also use Node.js and OpenSSL. Run from the repository root. The optional media download makes requests to the public Swarm hosts and verifies each file against [media.json](media.json). Review the [media terms](NOTICE) first.
 
 ```sh
 python -B tools/assets.py
 python -B -m unittest discover -s tools
-(cd service && python -B -m unittest test_local && python -B -m unittest discover -s foundation && python -B -m unittest discover -s connector)
-(cd website/engine/rust-api && cargo build --release --locked --bin shrincs-api)
-export SHRINCS_BIN="$PWD/website/engine/rust-api/target/release/shrincs-api"
+(cd service && python -B -m unittest test_local && python -B -m unittest discover -s foundation)
 (cd website && python -B -m unittest discover -s tests)
 for suite in website/tests/*.js; do node "$suite" || exit 1; done
 ```

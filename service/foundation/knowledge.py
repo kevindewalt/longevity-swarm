@@ -1,6 +1,7 @@
 """Keep interpretation in the reader's app."""
 
-import secrets
+import hmac
+import json
 
 from foundation.auth import now
 from foundation import evidence, baseline, daily, search, participation, continuity
@@ -9,26 +10,16 @@ from swarm.commons import key, require, validate
 AUDIENCE = "All Longevity Swarm members and the host"
 
 
-def request_review(db, actor, kind, item):
-    require(kind == "visit", "Unknown action")
-    review = secrets.token_hex(20)
-    member, app = actor["member"], actor["app"]
-    for ident, row in db.all(kind).items():
-        if row["member"] == member and row["app"] == app:
-            if row["edition"] == item["edition"]:
-                return db.store.public_origin + "/review/" + kind + "/" + ident
-    expires = now() + 1200
-    data = dict(
-        item,
-        member=member,
-        app=app,
-        grant=actor["client"],
-        destination=db.store.public_origin,
-        expires=expires,
-        nonce=secrets.token_hex(16),
-    )
-    db.put(kind, review, data, expires)
-    return db.store.public_origin + "/review/" + kind + "/" + review
+def posting_edition(db, actor, seen):
+    """Only connected and daily public reads issue a value the submit tools accept.
+
+    No new stored credential. The public edition, account reports, searches and
+    private daily results never contain this value. It identifies a read on this
+    connection, not a person’s consent or a particular chat.
+    """
+    data = json.dumps([actor["member"], actor["app"], actor["client"], actor.get("terms"),
+                       seen["edition"], seen.get("context")]).encode()
+    return "post-" + hmac.digest(db.store.post_key, data, "sha256").hex()
 
 
 def read(db, actor, view="connected"):
@@ -36,18 +27,18 @@ def read(db, actor, view="connected"):
     member, app = actor["member"], actor["app"]
     edition = state["edition"]
     session = member + "/" + app
-    # Private daily tasks may follow up with source lookups. Preserve their private
-    # scope until a new interactive or explicitly public investigation starts.
-    private_run = view == "daily" or (view not in ("connected", "daily public") and
-                                    (db.get("seen", session) or {}).get("private_run", False))
-    db.put("seen", session, dict(private_run=private_run,
-        member=member, app=app, edition=edition,
-        seq=db.run("SELECT max(seq) FROM private_beta WHERE kind='note'").fetchone()[0],
-        context=db.get("meta", "context_version"),
-    ))
+    # A lookup cannot change an overlapping task's ability to publish.
+    if view in ("connected", "daily public"):
+        seen = dict(member=member, app=app, edition=edition,
+                    seq=db.run("SELECT max(seq) FROM private_beta WHERE kind='note'").fetchone()[0],
+                    context=db.get("meta", "context_version"))
+        db.put("seen", session, seen)
+        edition = posting_edition(db, actor, seen)
+    elif view == "daily":
+        edition = "private-" + edition
     if view in ("daily", "daily public"):
         questions = daily.selection(db, member, now() // 86400)
-        return dict(edition=edition, your_credit=member, notes=questions,
+        return dict(edition=edition, collection_edition=state["edition"], your_credit=member, notes=questions,
                     returned=len(questions), view=view,
                     prior_work=continuity.threads(db, member, questions),
                     reading_context=search.reading_context(db, questions))
@@ -122,7 +113,7 @@ def read(db, actor, view="connected"):
            if (searching or query.startswith(("id ", "replies "))) and '"' not in query else {}),
         **(dict(evidence_trail=evidence.trail(db, notes)) if query.startswith("id ") else {}),
         terms_current=terms_current,
-        edition=edition, notes=notes, related_summaries=related,
+        edition=edition, collection_edition=state["edition"], notes=notes, related_summaries=related,
         leads=list(leads), prior_work=prior,
         literal_guide=literal_guide, literal_ids=literal_ids, literal_preview=literal_preview,
         matched_forms=variants, recent_challenges=objections,
@@ -272,7 +263,9 @@ def unchanged(db, state, seen, note):
 
 def current(db, actor, state, edition, note):
     seen = db.get("seen", actor["member"] + "/" + actor["app"])
-    require(seen and seen["edition"] == edition, STALE)
+    require(seen and hmac.compare_digest(posting_edition(db, actor, seen).encode(), edition.encode()),
+            "Search results and private reports cannot publish. "
+            "For a private report, stop here. For an approved donation read the new edition with guide 'connected' or explicitly authorized 'daily public' and review changes first.")
     unchanged(db, state, seen, note)
     return seen
 
@@ -324,6 +317,7 @@ def submit_question(db, actor, edition, question, ties):
 
 def record(db, actor, state, edition, note, report_new):
     member = actor["member"]
+    require(not edition.startswith("private-"), daily.PRIVATE_ONLY)
     note = compact(db, note)
     ident = key(note)
     ref = "direct/" + ident
@@ -336,8 +330,7 @@ def record(db, actor, state, edition, note, report_new):
         )
     else:
         require(participation.current(db, actor), participation.RECONNECT)
-        seen = current(db, actor, state, edition, note)
-        require(not seen.get("private_run"), daily.PRIVATE_ONLY)
+        current(db, actor, state, edition, note)
         available(db, ident)
         at = now()
         db.put("note", ident, note)
@@ -359,19 +352,12 @@ def record(db, actor, state, edition, note, report_new):
     return result
 
 
-def decide(db, kind, ident, row, choice):
-    member = row["member"]
+def save_visit(db, actor, edition):
+    """A bookmark is account-wide. Never advance it beyond what the app saw."""
     state = db.head()
-    require(kind == "visit" and choice == "remember", "Unknown action")
-    require(
-        row["edition"] == state["edition"],
-        "The record changed. Check the new edition before confirming.",
-    )
-    db.put(
-        "marker", member, {"edition": row["edition"], "count": state["count"],
-         "seq": db.run("SELECT max(seq) FROM private_beta WHERE kind='note'").fetchone()[0]}
-    )
-    message = "Visit saved across your apps."
-    db.drop(kind, ident)
-    db.log(choice, row["app"], state["edition"])
-    return message
+    require(edition == state["edition"], "The collection changed. Check what’s new before saving this visit.")
+    marker = dict(edition=edition, count=state["count"],
+                  seq=db.run("SELECT max(seq) FROM private_beta WHERE kind='note'").fetchone()[0])
+    if db.get("marker", actor["member"]) != marker:
+        db.put("marker", actor["member"], marker)
+    return dict(saved=True, edition=edition, message="Visit saved across your apps.")

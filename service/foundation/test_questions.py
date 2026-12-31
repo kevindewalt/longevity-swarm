@@ -125,7 +125,7 @@ class OriginalQuestions(BetaHarness):
             for guide in ("questions", "find gerontology captions", "id " + ident[:12], "discussion"):
                 page = self.ask(reader, "read_swarm", dict(guide=guide))
                 self.assertEqual(page["notes"][ident], expected)
-            reply = dict(edition=page["edition"], text="Simulated caption audit.",
+            reply = dict(edition=self.ask(reader)["edition"], text="Simulated caption audit.",
                          parents=[dict(id=ident[:12], relation="uses")], where="Appendix")
             self.ask(reader, "submit_note", dict(reply, source_id=ident), error=True)
             answer = self.ask(reader, "submit_note", dict(reply, source_url="https://example.org/audit"))
@@ -155,7 +155,7 @@ class OriginalQuestions(BetaHarness):
         self.ask(donor, "submit_note", item, error=True)
         self.ask(donor, "read_swarm", dict(guide="daily"))
         self.ask(donor, "submit_note", item, error=True)
-        self.ask(donor)
+        item["edition"] = self.ask(donor)["edition"]
         for invalid in (dict(text=" "),
                         dict(edition="old"), dict(source_url="https://example.org/"),
                         dict(source_id=next(iter(initial["notes"])))):
@@ -166,7 +166,7 @@ class OriginalQuestions(BetaHarness):
         self.assertEqual(added["note"], dict(question=item["text"], by="Poplar"))
         # The second person saw the earlier edition. Neither root depends on the other.
         second = self.ask(reader, "submit_question", dict(
-            edition=item["edition"], question="How aging cohorts record birthdays"))
+            edition=initial["edition"], question="How aging cohorts record birthdays"))
         self.assertTrue(second["recorded_now"])
         retry = self.ask(donor, "submit_question", dict(edition=item["edition"], question=item["text"]))
         self.assertFalse(retry["recorded_now"])

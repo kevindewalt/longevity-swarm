@@ -2,7 +2,6 @@ from html import escape as e
 
 from starlette.responses import HTMLResponse
 
-from swarm.commons import key
 from foundation import daily, participation
 from foundation.domains import endpoint
 from foundation.getting_started import APPS, CHATGPT_PLUGINS, CHATGPT_RETRY, CLAUDE_PLUGINS, MODEL_TIP, TAB, claude_install_url, starter
@@ -77,19 +76,6 @@ a.terms,.legal a{{display:inline;color:#7de6f7;background:none;margin:0;padding:
 .version{{color:#afd3e8}}
 </style><main><h1>{e(title)}</h1>{body}</main></html>""",
         status_code=status,
-    )
-
-
-def visit_form(row):
-    who = e(row["member"])
-    title = "Remember this visit?"
-    body = f"<p>Save this edition of {row['count']} notes for {who}. Your connected apps can use it when you ask what changed.</p>"
-    actions = '<button name="choice" value="remember">Remember this visit</button>'
-    return page(
-        title,
-        body
-        + f"""<small>{e(row["destination"])} · Edition {row["edition"][:12]}</small>
-<form method="post"><input type="hidden" name="nonce" value="{row["nonce"]}"><input type="hidden" name="digest" value="{key(row)}">{actions}</form>""",
     )
 
 

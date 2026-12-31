@@ -12,10 +12,9 @@ import httpx
 from foundation.domains import PUBLIC as BETA
 from foundation.getting_started import MODEL_TIP, starter
 from foundation.admission import address, test_recipient
-from foundation.auth import now, secret
-from connector.pairing import fingerprint
+from foundation.auth import now
+from foundation.callbacks import fingerprint
 
-LIMIT = 100
 TEMPLATE = Path(__file__).with_name("invitation.txt").read_text(encoding="utf-8")
 
 
@@ -30,18 +29,7 @@ def eligible(db, member, target):
     return True
 
 
-def issue_link(db, origin, member, target):
-    """Only for explicit legacy link requests. Never put a credential in an AI prompt."""
-    if not eligible(db, member, target):
-        return None
-    token = secret()
-    digest = fingerprint(token)
-    expiry = now() + 7 * 86400
-    db.put("invitation_link", digest, member, expiry)
-    db.put("active_link", member, digest, expiry)
-    return origin + "/welcome#" + token
-
-
+# Only redeem previously issued links through their original expiry.
 def owner(db, digest):
     member = db.get("invitation_link", digest)
     if (member and db.get("active_link", member) == digest
@@ -112,14 +100,6 @@ def owner_delivery(row):
     return bool(row.get("owner_only") or row.get("test"))
 
 
-def reserved(db):
-    # Keep all receipts for replay protection. A retired rehearsal takes no
-    # place in the cohort. A real attempt always counts, even if unresolved.
-    return {
-        member for member, row in db.all("invitation").items() if not owner_delivery(row)
-    }
-
-
 async def dispatch(store, send, member, target):
     test_inbox = getattr(send, "test_inbox", None)
     # Serialize the claim, never the network call. A restart can leave an
@@ -136,8 +116,6 @@ async def dispatch(store, send, member, target):
         previous = db.get("invitation", member)
         if previous:
             return previous
-        if len(reserved(db)) >= LIMIT:
-            return None
         if not eligible(db, member, target):
             return None
         attempt = {"state": "unknown", "at": now(), "key": secrets.token_hex(16)}

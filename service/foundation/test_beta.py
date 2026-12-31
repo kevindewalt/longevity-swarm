@@ -18,14 +18,14 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import uvicorn
 
-from connector.test_service import CALLBACKS, Harness
+from foundation.testing import CALLBACKS, Harness
 from foundation.server import build, operating_guide
 from foundation.domains import endpoint
 
 
 class BetaHarness(Harness):
     access_seconds = 60
-    tools = (Harness.tools - {"preview_note"}) | {"submit_note", "submit_question", "send_feedback", "disconnect_all_apps"}
+    tools = {"read_swarm", "check_receipt", "save_visit", "submit_note", "submit_question", "send_feedback", "disconnect_all_apps"}
 
     @classmethod
     def setUpClass(cls):
@@ -133,25 +133,12 @@ class BetaHarness(Harness):
     def post(self, link, data):
         return self.client.post(link, data=data, headers={"Origin": self.url})
 
-    def decide(self, link, choice, status=200):
-        r = self.client.get(link)
-        self.assertEqual(r.headers["referrer-policy"], "same-origin")
-        fields = dict(re.findall('name="(nonce|digest)" value="([a-f0-9]+)"', r.text))
-        self.assertEqual(len(fields), 2)
-        if choice == "share":
-            fields["terms"] = re.search('name="terms" value="([0-9a-f]+)"', r.text)[1]
-        fields["choice"] = choice
-        self.assertEqual(self.client.post(link, data=fields).status_code, 403)
-        result = self.post(link, fields)
-        self.assertEqual(result.status_code, status)
-        if status == 200 and choice == "share":
-            self.assertIn("Shared as", result.text)
-            self.assertNotIn('/research?id=', result.text)
-            self.assertIn("Copy daily request", result.text)
-            self.assertIn("Thank you for donating your AI", result.text)
-        elif choice in ("remember", "decline"):
-            self.assertNotIn("Shared as", result.text)
-        return fields
+    def save(self, token, visit):
+        args = {"edition":visit["collection_edition"]}
+        result = self.ask(token, "save_visit", args)
+        self.assertTrue(result["saved"])
+        self.assertEqual(result, self.ask(token, "save_visit", args))
+        return result
 
 
 class VariantSearch(BetaHarness):
@@ -341,14 +328,13 @@ class IndexGrowth(BetaHarness):
         from foundation import search
         from swarm.commons import key
 
-        self.op("library_1224", None, "not a release", 409)
+        self.op("library_1224", None, "not a release", 400)
+        self.op("append_research_1223", None, [], 400)
         _, client = self.login("chatgpt", "IndexMember")
         token = client["access_token"]
         original = self.ask(token)
         self.assertNotIn("confirm_visit", original)
-        visit = self.ask(token,args={"guide":"save visit"})
-        self.assertEqual(visit["edition"], original["edition"])
-        self.decide(visit["confirm_visit"], "remember")
+        self.save(token, original)
         dbs = Store(self.url, self.dsn, self.material)
         notes = [dict(text=f"Résumé of topic{n} common", by=search.REFERENCE, source="https://example.test/reference", where="Abstract")
                  for n in range(220)]
@@ -376,49 +362,6 @@ class IndexGrowth(BetaHarness):
         self.assertEqual(seen, [key(n) for n in reversed(notes)])
         self.assertIn(key(notes[0]), read("id " + key(notes[0])[:12])["notes"])
         self.assertEqual(self.client.get("/notes.json").json()["notes"], original["notes"])
-
-
-class CollectionRelease(BetaHarness):
-    def test_append_once(self):
-        # Principles 2, 3, 4 and 6. Only the reviewed set may be appended.
-        from swarm.commons import bundle, key
-
-        public = self.client.get("/notes.json").json()
-        _, client = self.login("chatgpt", "OldMember")
-        token = client["access_token"]
-        old = self.ask(token)
-        self.assertNotIn("confirm_visit", old)
-        visit = self.ask(token,args={"guide":"save visit"})
-        self.assertEqual(visit["edition"], old["edition"])
-        self.decide(visit["confirm_visit"], "remember")
-        root = {"question": "A new question?"}
-        child = {"text": "A private lead", "by": "Fixture", "links": {key(root): "uses"}}
-        notes = [root, child]
-        op = "append_research_1223"
-        self.op(op, None, notes, 409)
-        with (
-            patch("foundation.server.RESEARCH_BASE", old["edition"]),
-            patch("foundation.server.RESEARCH_DIGEST", key(notes)),
-        ):
-            self.op(op, None, [root, dict(child, by="Other")], 409)
-            self.op(op, None, notes[:1], 409)
-            with patch("foundation.server.RESEARCH_BASE", "stale"):
-                self.op(op, None, notes, 409)
-            self.assertEqual(self.ask(token)["notes"], old["notes"])
-            result = self.op(op, None, notes)
-            self.restart()
-            self.assertEqual(self.op(op, None, notes), result)
-        expected = bundle([*old["notes"].values(), *notes])
-        self.assertEqual(result, {"edition": expected["edition"], "added": 2})
-        report = self.ask(token)
-        self.assertEqual(report["notes"], expected["notes"])
-        self.assertEqual(report["since_confirmed_visit"]["added"], [key(x) for x in notes])
-        self.assertEqual(report["your_credit"], "OldMember")
-        _, other = self.login("claude", "NewMember")
-        self.assertEqual(self.ask(other["access_token"])["notes"], expected["notes"])
-        self.assertEqual(self.client.get("/notes.json").json(), public)
-        self.assertNotIn("A private lead", self.client.get("/start").text)
-        self.assertEqual(self.client.get("/mcp").status_code, 401)
 
 
 class PublicResearch(BetaHarness):
@@ -549,9 +492,9 @@ class PublicResearch(BetaHarness):
             older = self.ask(token, "read_swarm", {"guide":"daily"})
             self.assertIn("Do not submit",older["operating_guide"])
             self.ask(token,"read_swarm",{"guide":"id "+parent})
-            self.ask(token,"submit_note",item,error=True)
+            self.ask(token,"submit_note",dict(item, edition=older["edition"]),error=True)
             self.assertEqual(initial.content,guest.get("/data.json").content)
-            self.ask(token,"read_swarm",{"guide":"daily public"})
+            item["edition"] = self.ask(token,"read_swarm",{"guide":"daily public"})["edition"]
             shared = self.ask(token,"submit_note",item)
             self.assertEqual(shared["receipt"]["license"],"CC-BY-4.0")
             url = self.url + "/research?id=" + shared["id"]
@@ -599,7 +542,7 @@ class LegacyTerms(BetaHarness):
         from swarm.commons import key
 
         self.assertIn("When you use someone else’s work, cite the source.", p.TERMS)
-        self.assertEqual(p.DIGEST, p.CHAT_REVIEW)
+        self.assertEqual(p.DIGEST, p.CHAT_VISITS)
         for app, member in (("chatgpt", "Finch"), ("claude", "Birch")):
             self.client.cookies.clear()
             token = self.login(app, member)[1]["access_token"]
@@ -607,7 +550,10 @@ class LegacyTerms(BetaHarness):
             ident = member + "/" + app
             with store.tx() as db:
                 grant = db.get("grant", ident)
-                self.assertEqual(p.accepted_event(db, grant)["version"], "1.2")
+                self.assertEqual(p.accepted_event(db, grant)["version"], "1.3")
+                with patch.object(p, "VERSION", "1.2"), patch.object(p, "DIGEST", p.CHAT_REVIEW):
+                    previous = p.accept(db, member, app, "connect")
+                self.assertEqual(p.accepted_event(db, dict(grant, terms=previous))["version"], "1.2")
                 with patch.object(p, "VERSION", "1.1"), patch.object(p, "DIGEST", p.CLARIFICATION):
                     prior = p.accept(db, member, app, "connect")
                 self.assertEqual(p.accepted_event(db, dict(grant, terms=prior))["version"], "1.1")
@@ -1140,8 +1086,8 @@ Or tell me in your own words."""
             html = page.body.decode()
             self.assertLess(html.index('href="/terms"'), html.index("<button"))
             self.assertNotIn("checkbox", html)
-        row = dict(member="Elm", destination=self.url, edition="e", nonce="n", count=1)
-        self.assertNotIn("CC BY", views.visit_form(row).body.decode())
+        for method in ("GET", "POST"):
+            self.assertEqual(self.client.request(method, "/review/visit/closed").status_code, 410)
         for app in ("claude", "chatgpt"):
             setup = self.client.get("/welcome?app=" + app).text
             self.assertNotIn('id="daily"',setup)
@@ -1346,10 +1292,24 @@ Or tell me in your own words."""
                 connected = read("connected")
                 self.assertIn(daily.REVIEW, connected["operating_guide"])
                 self.assertEqual(connected["your_credit"], name)
+                # Principles 3, 6, 9. Interleave three jobs on the same login.
+                public = read("daily public")
+                lookup = read("find aging")
+                private_again = read("daily")
+                self.assertEqual(connected["collection_edition"], private["collection_edition"])
+                for wrong in (private["edition"], private_again["edition"], lookup["edition"],
+                              connected["collection_edition"], connected["edition"] + "a"):
+                    self.ask(token, "submit_question", dict(question, edition=wrong), error=True)
+                    self.ask(token, "submit_note", dict(edition=wrong, text="Private finding",
+                        source_url="https://example.test/primary", where="Table 1"), error=True)
+                self.assertEqual(before, self.client.get("/data.json").content)
                 question["edition"] = connected["edition"]
                 result = self.ask(token, "submit_question", question)
                 self.assertEqual(result["note"], dict(by=name, question=question["question"], ties="Example lab"))
                 self.assertEqual(self.client.get("/data.json").json()["notes"][result["id"]],result["note"])
+                evidence = self.ask(token, "submit_note", dict(edition=public["edition"],
+                    text=f"Public finding for {name}", source_url="https://example.test/paper"+name, where="Table 1"))
+                self.assertTrue(evidence["receipt"]["visible"])
 
     def test_new_source_and_daily_return(self):
         # Principles 4–8. Both apps can cite a new study directly, without a browser.
@@ -1368,9 +1328,7 @@ Or tell me in your own words."""
                 day = self.ask(auth)
                 base = next(k for k,n in day["notes"].items() if n.get("question"))
                 self.assertNotIn("confirm_visit", day)
-                visit = self.ask(auth,args={"guide":"save visit"})
-                self.assertEqual(visit["edition"], day["edition"])
-                self.decide(visit["confirm_visit"], "remember")
+                self.save(auth, day)
                 draft = dict(edition=day["edition"], text="A different study compared two outcomes.",
                              parents=[dict(id=base, relation="uses")], where="Figure 2",
                              source_url="https://example.org/study-" + app, ties="None declared")
@@ -1403,9 +1361,7 @@ Or tell me in your own words."""
                 self.assertEqual(updated["notes"][offer["id"]]["source"], draft["source_url"])
                 self.client.cookies.update(saved)
                 self.assertNotIn("confirm_visit", updated)
-                visit = self.ask(reader,args={"guide":"save visit"})
-                self.assertEqual(visit["edition"], updated["edition"])
-                self.decide(visit["confirm_visit"], "remember")
+                self.save(reader, updated)
                 self.assertEqual(self.ask(auth)["since_confirmed_visit"]["added"], [])
 
     def test_independent_reader_after_exploration(self):
@@ -1467,8 +1423,11 @@ Or tell me in your own words."""
             ties="Test",
         )
         self.ask(author, "submit_note", args, error=True)
-        self.ask(author)
+        own = self.ask(author)
         self.ask(other)
+        # Even with a current read, another member’s edition cannot publish.
+        self.ask(author, "submit_note", args, error=True)
+        args["edition"] = own["edition"]
         for change in [
             dict(source_id="000000000000"),
             dict(source_id="", source_url="https://example.org/study?token=private&utm_source=chatgpt.com"),
@@ -1659,9 +1618,7 @@ Or tell me in your own words."""
         self.assertEqual(first["your_credit"], "River")
         self.assertIsNone(first["since_confirmed_visit"])
         self.assertNotIn("confirm_visit", first)
-        visit = self.ask(g,args={"guide":"save visit"})
-        self.assertEqual(visit["edition"], first["edition"])
-        self.decide(visit["confirm_visit"], "remember")
+        self.save(g, first)
         self.assertEqual(self.ask(cl)["since_confirmed_visit"]["added"], [])
         parent = next(i for i, n in first["notes"].items() if "source" in n)
 
@@ -1696,28 +1653,28 @@ Or tell me in your own words."""
         self.assertNotIn(i, self.client.get("/notes.json").text)
         self.restart()
         self.client.cookies.update(cookie)
-        self.assertEqual(self.ask(cl)["edition"], second["edition"])
+        self.assertEqual(self.ask(cl)["collection_edition"], second["collection_edition"])
         self.assertNotIn(g.encode(), self.dsn.read_bytes())
         self.assertNotIn(a["refresh_token"].encode(), self.dsn.read_bytes())
         self.assertNotIn(b"Stale draft", self.dsn.read_bytes())
         self.ask(g, args={"guide": "https://wrong.example/start"}, error=True)
         self.assertEqual(self.ask(g)["since_confirmed_visit"]["added"], [i])
-        self.assertEqual(self.client.get(visit["confirm_visit"]).status_code, 409)
         self.assertEqual(self.ask(g)["since_confirmed_visit"]["added"], [i])
-        expired_visit = self.ask(g,args={"guide":"save visit"})["confirm_visit"]
+        expired_visit = self.ask(g,args={"guide":"save visit"})
+        self.assertFalse(expired_visit["saved"])
         self.client.cookies.clear()
         self.client.cookies.update(willow)
         reply = self.ask(w, "submit_note", answer)
         self.client.cookies.clear()
         self.client.cookies.update(cookie)
-        self.decide(expired_visit, "remember", 409)
+        self.ask(g, "save_visit", {"edition":expired_visit["edition"]}, error=True)
         self.ask(cl, "submit_note", old, error=True)
         current = self.ask(cl)
         self.assertEqual(
             current["your_notes_and_direct_replies"][i], {reply["id"]: "uses"}
         )
         self.assertEqual(current["since_confirmed_visit"]["added"], [i, reply["id"]])
-        self.assertEqual(self.ask(g)["edition"], current["edition"])
+        self.assertEqual(self.ask(g)["collection_edition"], current["collection_edition"])
         with patch("foundation.auth.now", return_value=int(time.time()) + 61):
             self.assertEqual(
                 self.client.get(
@@ -1804,7 +1761,16 @@ class Invitation(BetaHarness):
         self.op("link", "FirstVisit", "different@example.test", 409)
         self.assertIn('/welcome.js', self.client.get("/welcome").text)
         for app in ("claude", "chatgpt"):
-            link = self.op("link", "FirstVisit", email)["url"]
+            # Upgrade a database containing a still-valid invitation.
+            from foundation.store import Store
+            from foundation.callbacks import fingerprint
+            legacy = secrets.token_urlsafe(32)
+            digest = fingerprint(legacy)
+            with Store(self.url, self.dsn, self.material).tx() as db:
+                expiry = int(time.time()) + 3600
+                db.put("invitation_link", digest, "FirstVisit", expiry)
+                db.put("active_link", "FirstVisit", digest, expiry)
+            link = self.url + "/welcome#" + legacy
             data = {"invitation": urlsplit(link).fragment, "app": app}
             self.assertEqual(self.client.post("/confirm-invite", data=data).status_code, 403)
             redirect = self.post("/confirm-invite", data)
@@ -1878,8 +1844,8 @@ class Invitation(BetaHarness):
             self.op("invite", "NamedInvite", "Named+tag@example.test", 409)
             self.assertEqual(len(mail), 1)
 
-    def test_rehearsal_preserves_real_seats(self):
-        # Principles 2 and 6. A dress rehearsal must leave all 100 seats usable.
+    def test_delivery_above_one_hundred(self):
+        # Principles 2 and 6. Email delivery still needs a matching account and a unique claim.
         def send(origin, name, to, key):
             return "receipt"
 
@@ -1887,7 +1853,6 @@ class Invitation(BetaHarness):
         with (
             patch.object(Invitation, "invite", staticmethod(send), create=True),
             patch.object(Invitation, "dsn", Path(self.tmp.name) / "rehearsal.sqlite"),
-            patch("foundation.invitations.LIMIT", 1),
         ):
             send.test_inbox = "owner@example.test"
             self.restart()
@@ -1909,7 +1874,13 @@ class Invitation(BetaHarness):
                 self.op("invite", "First", "first@example.test")["state"], "accepted"
             )
             self.op("disable", "First")
-            self.op("enroll", "Extra", "extra@example.test", 409)
+            for i in range(1, 103):
+                name, email = f"Extra{i}", f"extra{i}@example.test"
+                self.op("enroll", name, email)
+                self.assertEqual(self.op("invite", name, email)["state"], "accepted")
+            with patch("foundation.invitations.eligible", side_effect=AssertionError):
+                # A repeat request returns the original receipt.
+                self.assertEqual(self.op("invite", name, email)["receipt"], "receipt")
 
     def test_sender_outage(self):
         # Principles 2, 3, 6. The code page must work independently of delivery.
@@ -2051,11 +2022,11 @@ class Invitation(BetaHarness):
         self.assertEqual(set(log), {"action", "app", "at", "edition"})
         self.assertEqual(
             (log["action"], log["app"], log["edition"]),
-            ("read", app, record["edition"]),
+            ("read", app, record["collection_edition"]),
         )
         self.assertNotIn(email, json.dumps(record))
         self.assertFalse(self.ask(auth["access_token"], "check_receipt")["receipts"])
-        return auth["access_token"] if return_token else record["edition"]
+        return auth["access_token"] if return_token else record["collection_edition"]
 
     def test_invited_contributor_can_follow_a_reply(self):
         # Principles 2, 3, 5, 6, 7. Simulated inbox, actual connector, two independent accounts.

@@ -7,7 +7,7 @@ from mcp.shared.auth import OAuthClientInformationFull
 from pydantic import AnyUrl
 from starlette.datastructures import Headers, MutableHeaders
 
-from connector.pairing import app_for
+from foundation.callbacks import app_for
 
 
 def loopback(uri: AnyUrl) -> bool:

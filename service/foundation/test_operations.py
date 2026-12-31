@@ -7,7 +7,7 @@ import unittest
 
 from foundation import knowledge as kb
 from foundation.store import Store
-from connector.seed import PAPER, BOOK
+from foundation.seed import PAPER, BOOK
 from swarm.commons import key
 
 
@@ -24,7 +24,7 @@ class Parallel(unittest.TestCase):
             for actor in (self.a,self.b):
                 actor["terms"] = accept(db,actor["member"],actor["app"],"connect")
             self.base = kb.read(db, self.a)['edition']
-            kb.read(db, self.b)
+            self.other = kb.read(db, self.b)["edition"]
             notes = db.all('note')
             self.p = next(i for i,n in notes.items() if n.get('source') == PAPER)
             self.x, self.y = [i for i,n in notes.items() if n.get('source') == BOOK]
@@ -35,9 +35,9 @@ class Parallel(unittest.TestCase):
     def test_direct(self):
         with self.store.tx() as db:
             left = kb.submit(db,self.a,*self.args(self.p))
-            right = kb.submit(db,self.b,*self.args(self.x))
+            right = kb.submit(db,self.b,self.other,*self.args(self.x)[1:])
             self.assertNotEqual(left['receipt']['edition'],right['receipt']['edition'])
-            self.assertEqual(kb.submit(db,self.b,*self.args(self.x)),right)
+            self.assertEqual(kb.submit(db,self.b,self.other,*self.args(self.x)[1:]),right)
             self.assertEqual(len(db.all('receipt')), 2)
 
     def test_legacy_question_retry_and_no_draft(self):
@@ -49,13 +49,12 @@ class Parallel(unittest.TestCase):
             self.assertEqual(again["id"], original["id"])
             self.assertEqual(len(db.all("receipt")), 1)
             kb.read(db, self.a)
-            with self.assertRaises(ValueError):
-                kb.request_review(db, self.a, "draft", db.head())
+            self.assertFalse(hasattr(kb, "request_review"))
             self.assertFalse(db.all("draft"))
 
     def test_same_source_and_new_parent(self):
         with self.store.tx() as db:
-            result = kb.submit(db,self.b,*self.args(self.y,'corrects'))
+            result = kb.submit(db,self.b,self.other,*self.args(self.y,'corrects')[1:])
             for i in (self.x,self.y,result['id']):
                 with self.assertRaisesRegex(ValueError,'new edition'):
                     kb.submit(db,self.a,*self.args(i))
@@ -63,14 +62,13 @@ class Parallel(unittest.TestCase):
     def test_no_shortcuts(self):
         with self.store.tx() as db:
             self.assertFalse(db.all("visit"))
-            kb.request_review(db,self.a,"visit",db.head())
-            kb.submit(db,self.b,*self.args(self.x))
+            visit = db.head()["edition"]
+            kb.submit(db,self.b,self.other,*self.args(self.x)[1:])
             for invalid in (dict(self.a,app='chatgpt'),dict(self.a,member='Other')):
                 with self.assertRaises(ValueError):
                     kb.submit(db,invalid,*self.args(self.p))
-            name,row=next(iter(db.all('visit').items()))
             with self.assertRaises(ValueError):
-                kb.decide(db,'visit',name,row,'remember')
+                kb.save_visit(db,self.a,visit)
             db.put('seen','One/claude',dict(self.a,edition=self.base))
             with self.assertRaises(ValueError):
                 kb.submit(db,self.a,*self.args(self.p))
@@ -81,7 +79,7 @@ class Parallel(unittest.TestCase):
             db.put('context',self.p,{'caution':'New caveat'})
             with self.assertRaises(ValueError):
                 kb.submit(db,self.a,*self.args(self.p))
-            kb.read(db,self.a)
+            self.base = kb.read(db,self.a)["edition"]
             kb.submit(db,self.a,*self.args(self.p))
 
     def test_new_correction_to_prior_reply(self):
@@ -90,8 +88,8 @@ class Parallel(unittest.TestCase):
                        source="https://example.test/second",where="Page 1",ties="None")
             db.put('note',key(prior),prior)
             ed=kb.read(db,self.a)['edition']
-            kb.read(db,self.b)
-            kb.submit(db,self.b,ed,*self.args(key(prior),'challenges')[1:])
+            other = kb.read(db,self.b)["edition"]
+            kb.submit(db,self.b,other,*self.args(key(prior),'challenges')[1:])
             with self.assertRaises(ValueError):
                 kb.submit(db,self.a,ed,*self.args(self.p)[1:])
 
@@ -219,8 +217,8 @@ class Recovery(unittest.TestCase):
         with self.host.tx() as db:
             actor = dict(member="Allowed",app="claude",client="old")
             actor["terms"] = participation.accept(db,"Allowed","claude","connect")
-            kb.read(db,actor)
-            r = kb.submit(db,actor,self.ed,"Public finding",[SimpleNamespace(id=self.target,relation="uses")],
+            post = kb.read(db,actor)["edition"]
+            r = kb.submit(db,actor,post,"Public finding",[SimpleNamespace(id=self.target,relation="uses")],
                           "", "Figure 1", "None", "https://example.org/paper")
         with self.restore().tx() as db:
             self.assertFalse(db.all("grant"))
@@ -237,7 +235,8 @@ class Recovery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 kb.submit_question(db, actor, self.ed, "How are survey dates chosen?", "None")
             actor["terms"] = participation.accept(db, "Allowed", "claude", "connect")
-            result = kb.submit_question(db, actor, self.ed, "How are survey dates chosen?", "None")
+            post = kb.read(db, actor)["edition"]
+            result = kb.submit_question(db, actor, post, "How are survey dates chosen?", "None")
         with self.restore().tx() as db:
             self.assertEqual(db.all("public"), {result["id"]: result["note"]})
             self.assertEqual(db.get("note", result["id"]), result["note"])

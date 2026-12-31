@@ -248,7 +248,7 @@ class Drill(unittest.TestCase):
         with self.host.tx() as db:
             actor = {"member": "Spruce", "app": "claude", "client": "test"}
             actor["terms"] = participation.accept(db, "Spruce", "claude", "connect")
-            knowledge.read(db, actor)
+            edition = knowledge.read(db, actor)["edition"]
             self.result = knowledge.submit(
                 db,
                 actor,

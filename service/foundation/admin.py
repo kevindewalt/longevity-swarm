@@ -8,12 +8,12 @@ from pathlib import Path
 import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from connector.review import sign
+from foundation.signing import sign
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["checkpoint", "retire", "integrity", "metrics", "feedback", "status", "pair", "enroll", "link", "invite", "disable"])
+    p.add_argument("action", choices=["checkpoint", "retire", "integrity", "metrics", "feedback", "status", "pair", "enroll", "invite", "disable"])
     p.add_argument("member", nargs="?")
     p.add_argument("code", nargs="?")
     args = p.parse_args()
@@ -71,7 +71,7 @@ def main():
     if args.action == "status":
         status["tickets"] = {k[:12]: v for k, v in status["tickets"].items()}
         print(json.dumps(status, indent=2))
-    elif args.action in ("enroll", "link", "invite"):
+    elif args.action in ("enroll", "invite"):
         from getpass import getpass
 
         if not args.member or args.code:
@@ -86,11 +86,6 @@ def main():
         ):
             raise SystemExit("Canceled")
         result = call(args.action, args.member, email)
-        if args.action == "link":
-            import subprocess
-            subprocess.run(["pbcopy"], input=result["url"], text=True, check=True)
-            print("Personal link copied. Expires in seven days or on connection.")
-            return
         print(result)
         if result.get("state") == "unknown":
             raise SystemExit("Stop. Check provider history before any further mail.")

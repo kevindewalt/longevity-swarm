@@ -50,9 +50,9 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.18", page)
+        self.assertIn("Draft v0.19", page)
         records = page.split('<h2 id="account-data">')[1]
-        self.assertEqual(records.count("<summary"), 16)
+        self.assertEqual(records.count("<summary"), 15)
         for removed in ("GitHub pilot", "Research history", "test mailing"):
             self.assertNotIn(removed, records)
         for term in ("don’t record the AI model", "last five minutes", "latest 200 actions",
@@ -62,7 +62,7 @@ class PublicSite(unittest.TestCase):
             self.assertIn(term, records)
         # Public credit, email, publishing and feedback use different stored keys.
         groups = re.findall(r'<table class="fields" aria-labelledby="([a-z-]+)"[^>]*>(.*?)</table>', records, re.S)
-        self.assertEqual(len(groups), 16)
+        self.assertEqual(len(groups), 15)
         all_names = {}
         for group, body in groups:
             public = group in {"public-fields", "collection-fields", "context-fields"}
@@ -85,13 +85,17 @@ class PublicSite(unittest.TestCase):
         for group, required in {
             "feedback-fields": {"feedback.message", "feedback.swarm_name", "feedback.app", "feedback.at", "event.action"},
             "post-fields": {"receipt.decision", "receipt.id", "receipt.at", "joined.version", "joined.digest"},
-            "read-fields": {"seen.edition", "marker.edition", "seen.private_run"},
+            "read-fields": {"seen.edition", "marker.edition", "marker.seq"},
             "signin-fields": {"grant.client", "grant.terms", "grant.refresh", "challenge.destination"},
             "signup-fields": {"requests.email", "requests.roles", "confirmations.state"},
             "account-fields": {"census.connected_at", "census.disabled_at"},
             "case-fields": {"affected_id", "action", "reason", "outcome"},
         }.items():
             self.assertTrue(required <= all_names[group])
+        self.assertIn("seen.private_run", records)
+        self.assertIn("We no longer use it.", records)
+        self.assertNotIn("visit.nonce", records)
+        self.assertIn("Remember this visit", records)
         for tag in ("title", "h1"):
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
         self.assertIn("can follow up by email", page)
@@ -273,10 +277,13 @@ class PublicSite(unittest.TestCase):
 
     def test_agency(self):
         for call in ("fetch(", "XMLHttpRequest", "sendBeacon", "localStorage", ".innerHTML"):
-            for client in ("/atlas.js", "/beta.js"):
-                self.assertNotIn(call, self.get(client))
-        for call in ("preventDefault()", "createObjectURL", "revokeObjectURL"):
-            self.assertIn(call, self.get("/atlas.js"))
+            self.assertNotIn(call, self.get("/beta.js"))
+        from urllib.error import HTTPError
+        with self.assertRaises(HTTPError) as closed:
+            self.get("/atlas.js")
+        self.assertEqual(closed.exception.code, 404)
+        for path in ("/", "/media", *ROUTES):
+            self.assertNotIn("atlas.js", self.get(path))
 
     def test_security_and_source_footers(self):
         for route in ("/", "/media", *ROUTES):

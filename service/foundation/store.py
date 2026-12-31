@@ -13,7 +13,7 @@ from pathlib import Path
 import psycopg
 from cryptography.fernet import Fernet
 
-from connector.seed import seed
+from foundation.seed import seed
 from swarm.commons import bundle, require, key, validate
 from foundation import search, recovery, baseline
 from foundation.domains import public_origin
@@ -36,6 +36,7 @@ class Store:
         self.public_origin = public_origin(origin)
         self.dsn = dsn
         self.local = isinstance(dsn, Path)
+        self.post_key = hashlib.sha256(b"posting-v1:" + secret.encode()).digest()
         self.index_key = hashlib.sha256(b"search-v1:" + secret.encode()).digest()
         self.box = Fernet(
             base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest())

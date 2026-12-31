@@ -123,21 +123,18 @@ def report(db, actor):
     agreements = [dict(at=when(row["at"]), app=app_name(row["app"]),
                        version=row["version"], action=row["action"])
                   for _, row in owned(db, "joined", member) if "version" in row]
-    reads = [dict(app=app_name(row["app"]), edition=row.get("edition"),
-                  private_task=row.get("private_run", False))
+    reads = [dict(app=app_name(row["app"]), edition=row.get("edition"))
              for _, row in owned(db, "seen", member)]
-    reviews = [dict(app=app_name(row["app"]), kind="visit", expires=when(row["expires"]))
-               for _, row in owned(db, "visit", member)]
     count = db.run("SELECT count(*) FROM swarm_terms t JOIN private_beta n ON t.seq=n.seq "
                    "WHERE n.kind='note' AND t.term=?", (search.tag(db, "author:" + member),)).fetchone()[0]
     return dict(
         swarm_name=member, email=masked_email(db.get("mailbox", member)),
         connections=list(connections(db, actor)),
-        permissions="Connected apps can read, send feedback, and request disconnection. "
+        permissions="Connected apps can read, save visits, send feedback, and request disconnection. "
                     "Direct publishing requires current terms. The AI app manages schedules.",
         account_history=activity(db, member), agreements=agreements,
         credited_contributions=count, sharing_history=history(db, member, 2**63-1),
-        pending_reviews=reviews, last_reads=reads,
+        last_reads=reads,
         signed_in_browsers=sum(1 for _ in owned(db, "browser", member)),
         pending_sign_ins=sum(1 for _ in owned(db, "challenge", member)),
         guidance="Answer in chat. Keep the email masked in code formatting. Show apps and permissions, saved activity, contributions and agreements. "
@@ -170,7 +167,7 @@ def disconnect_request(db, actor, confirmation):
     return dict(disconnected=False, connections_changed=confirmation is not None,
                 swarm_name=member, apps=list(connections(db, actor)), confirmation=token,
                 guidance="List every affected app, including this one. If the list changed explain that "
-                         "nothing was disconnected. Pending sign-ins and links to save visits will stop working. "
+                         "nothing was disconnected. Pending sign-ins will stop working. "
                          "Your account and posts stay. Scheduled tasks may keep running in the apps. "
                          "Ask once: Disconnect all these apps? Wait for a clear yes to this list. "
                          "Keep confirmation out of chat. If declined, stop.")

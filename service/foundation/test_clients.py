@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from mcp.shared.auth import InvalidRedirectUriError
 from pydantic import AnyUrl
 
-from connector.test_service import CALLBACKS
+from foundation.testing import CALLBACKS
 from foundation import test_beta
 from foundation.clients import RegisteredClient
 from foundation.getting_started import guide, other_apps
