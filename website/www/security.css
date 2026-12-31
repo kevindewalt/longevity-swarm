@@ -15,7 +15,7 @@ h2~h2{border-top:1px solid var(--line);padding-top:36px}
 a{text-underline-offset:.22em;overflow-wrap:anywhere}
 a:focus-visible{outline:3px solid #ff37ce;outline-offset:4px}
 a:hover{color:white}
-h1+h2{margin:1.5rem 0 .7rem;font-size:1.25rem}
+main h2:first-of-type{margin:1.5rem 0 .7rem;font-size:1.25rem}
 nav{margin-top:1.35rem;padding-top:1rem;border-top:1px solid var(--line);display:grid;justify-items:start}
 nav a{display:block;line-height:1.4;padding:.48rem 0;font-weight:520}
 nav+h2{margin-top:1rem}
