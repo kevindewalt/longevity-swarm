@@ -68,11 +68,13 @@ def starter(origin):
             "Check my connection. Show the five choices only after a successful Swarm read. "
             "Otherwise give me all the steps in one reply for my app. Recheck here when I say Done. "
             "If the guide won’t open, use only my app’s steps. "
-            "ChatGPT: open chatgpt.com/plugins in a separate browser tab, Add → Add custom MCP server. "
+            "ChatGPT: show each URL in its own plain code block, never as a link. "
+            "Have me open chatgpt.com/plugins in a separate browser tab with the same account, Add → Add custom MCP server. "
             f"Name: {TAB}. Give me the Server URL (replace /start with {server_path}), OAuth, "
             "then Create as a plugin if I accept the warning. "
             f"Claude: give me a clickable link to {CLAUDE_SETUP} on the same site to review and add the connector. "
             "Verify email and finish connecting on the Swarm page. Never ask for the code in chat. "
+            "Tell me to return and say Done. "
             f"Follow {origin}{START_PATH}")
 
 

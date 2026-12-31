@@ -31,6 +31,7 @@ class Handoff(unittest.TestCase):
         prompt = starter(PUBLIC)
         self.assertTrue(prompt.endswith(PUBLIC + "/start"))
         for cue in ("cure aging", "successful Swarm read", "only my app’s steps", "chatgpt.com/plugins",
+                    "plain code block, never as a link", "same account", "return and say Done",
                     "Add custom MCP server", "replace /start with the site root", "OAuth", "Create as a plugin",
                     "link to /connect/claude", "Never ask for the code in chat"):
             self.assertIn(cue, prompt)
