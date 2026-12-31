@@ -46,7 +46,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.22", page)
+        self.assertIn("Draft v0.23", page)
         self.assertNotIn("An encrypted archive also holds", page)
         self.assertIn("Older backups may contain deleted records", page)
         self.assertNotIn('class="fields"', page)
@@ -244,11 +244,13 @@ ticket.verified_browser ties url watermark.tip where""".split())
         self.assertIn("paste the current policy", prompt)
         self.assertEqual(re.findall(r"https://[a-z./-]+[a-z]", prompt), [
             "https://longevityswarm.com/security", "https://longevityswarm.com/data-model",
-            "https://github.com/kevindewalt/longevity-swarm", "https://mcp.longevityswarm.com/questions.txt"])
+            "https://mcp.longevityswarm.com/version", "https://github.com/kevindewalt/longevity-swarm",
+            "https://mcp.longevityswarm.com/questions.txt"])
         steps = ["Ask one short question", "Wait for my answer", "Don’t use memories",
                  "what my AI could pass along", "Say if you can’t tell", "private giving plans", "one precaution",
                  "without changing settings", "Offer to check", "Only if I say yes",
-                 "raw GitHub source", "what you couldn’t verify", "Don’t request browser access"]
+                 "https://mcp.longevityswarm.com/version", "raw GitHub source",
+                 "exact commit it reports, never main", "what you couldn’t verify", "Don’t request browser access"]
         positions = [prompt.index(step) for step in steps]
         self.assertEqual(positions, sorted(positions))
         self.assertNotRegex(page, r"(?i)<(script|form|iframe)\b")
