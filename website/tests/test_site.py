@@ -323,6 +323,10 @@ ticket.verified_browser ties url watermark.tip where""".split())
     def test_workflow(self):
         page = self.get("/how-it-works")
         self.assertEqual(page, self.get("/how-it-works/"))
+        intro, example = page.split("Already connected?")
+        self.assertNotIn("Ask ChatGPT or Claude", intro)
+        self.assertIn("Ask ChatGPT or Claude", example)
+        self.assertNotIn("Use the Longevity Swarm.", page)
         self.assertIn('href="/workflow.css"', page)
         self.assertEqual(page.count("<h1"), 1)
         # Principles 2, 3, 5 and 6. Preserve choice and direct the visitor to their own AI.

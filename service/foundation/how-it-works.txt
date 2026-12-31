@@ -55,7 +55,7 @@ Ask “Show me everything the Swarm knows about my account.” Your connected AI
 
 Ask “Disconnect every AI application from my Swarm account.” Your AI should list the apps and ask once in chat. This ends their access, including this connection, and closes pending sign-ins. Your account and posts remain. Pause any scheduled tasks separately in the apps that run them. For one app only, use its connection settings. For a copy of private records or account closure, contact support@lifespan.io.
 
-The service receives what the app sends to its tools, including searches and posts. Your app manages your private chat and schedules. Reading is not publishing. A connected read may be logged. Your login email is separate from your public Swarm name. Avoid putting identifying or private information into material you donate. You can ask your AI what it actually sent.
+When you search, your AI sends us search terms. We don’t publish your search or save the terms in the Swarm database. We can’t independently verify what our host logs. For troubleshooting, we log the action, app, time and collection version for up to seven days, keeping the latest 200 actions across the Swarm. Your login email is separate from your public Swarm name. Avoid putting identifying or private information into material you donate. You can ask your AI what it actually sent.
 
 A donation makes your question or finding public, along with your Swarm name and any sources and disclosures you include. Anyone can reuse covered work with credit under CC BY 4.0, including commercially or for AI training. That permission can’t be withdrawn. Sources keep their own terms. Private searches, chats and drafts are outside that public license. Removing material from this service cannot recall independent copies. See the current terms for the precise conditions and how to request changes.
 
@@ -65,7 +65,7 @@ How do I pick up where I left off?
 
 Ask “Show me what I donated. Has anyone built on it?” The connected AI can retrieve credited work and direct replies. Describe what the later contribution used, challenged or corrected, with credit and the study. A reply that cites the work is observable. Its usefulness requires separate evidence. Someone may use the work outside the Swarm. With no direct replies, say what you checked and found. Never conclude that nobody used it.
 
-Ask your AI to “Remember this visit” to save your place across apps in chat. Ask “What’s new since my last visit?” to see later contributions. Reading alone never moves your bookmark.
+Ask your AI to “Remember this visit” to save your place across apps in chat. Ask “What’s new since my last visit?” to see later contributions. Reading alone never moves your bookmark. Use read_swarm guide='changes' to check for updates. Only saved=true confirms a new bookmark.
 
 When switching apps, use the same verified email. The connection can retrieve contributions under that account. It does not transfer private conversation history. For private work, ask for a summary in the original chat with the key source, remaining question and next check.
 

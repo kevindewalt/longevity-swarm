@@ -9,6 +9,7 @@ class Continuity(BetaHarness):
         super().setUp()
         self.store = Store(self.url, self.dsn, self.material)
         self.name, other = {
+            'test_research_scope': ('Willow', 'Larch'),
             'test_return_and_retry': ('Alder', 'Oak'),
             'test_older_work_and_challenges': ('Birch', 'Pine'),
             'test_repeated_questions_and_private_scope': ('Palm', 'Juniper'),
@@ -108,3 +109,34 @@ class Continuity(BetaHarness):
                   where='Table',report_new=True),error=True)
         self.assertFalse(self.ask(self.a,'check_receipt')['receipts'])
         self.assertNotIn('Never share',self.client.get('/data.json').text)
+
+    def test_research_scope(self):
+        # Principles 2, 3, 6 and 9. Preserve public credit without identifying the reader.
+        private = {'your_credit', 'since_confirmed_visit', 'your_notes_and_direct_replies',
+                   'next_mine', 'more_replies', 'terms_current'}
+        for token in (self.a, self.b):
+            for view in ('questions', 'find Local', 'id '+self.q, 'discussion', 'all',
+                         'library', 'replies '+self.q, 'explore Local'):
+                result = self.read(token, view)
+                self.assertFalse(private.intersection(result), view)
+                self.assertNotIn(self.name, result.get('instructions', ''))
+        start = self.client.get('/start').text
+        for phrase in ('save them in the Swarm database', 'verify what our host logs',
+                       'Only saved=true', 'Only disconnected=true', 'Refresh tools if shown'):
+            self.assertIn(phrase, start)
+        position = self.read(self.a, 'save visit')
+        self.assertFalse(position['saved'])
+        self.assertIn('Refresh tools if shown', position['instructions'])
+        state = self.read(self.a, 'connected')
+        self.assertEqual(state['your_credit'], self.name)
+        self.assertFalse((private - {'your_credit', 'terms_current'}).intersection(state))
+        self.save(self.a, state)
+        shared, _ = self.contribute(self.a, self.q, 'First observation')
+        i = shared['id']
+        follow, _ = self.contribute(self.b, i, 'Second observation')
+        self.assertEqual(self.read(self.b, 'id '+i)['notes'][i]['by'], self.name)
+        self.assertIn(follow['id'], self.read(self.other, 'mine')['your_notes_and_direct_replies'][i])
+        self.assertIn(i, self.read(self.other, 'changes')['since_confirmed_visit']['added'])
+        self.assertNotIn(i, self.read(self.b, 'mine')['your_notes_and_direct_replies'])
+        self.assertIsNone(self.read(self.b, 'changes')['since_confirmed_visit'])
+        self.assertFalse(private.intersection(self.read(self.a, 'find observation')))

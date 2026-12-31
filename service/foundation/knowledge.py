@@ -42,7 +42,10 @@ def read(db, actor, view="connected"):
                     returned=len(questions), view=view,
                     prior_work=continuity.threads(db, member, questions),
                     reading_context=search.reading_context(db, questions))
-    last = db.get("marker", member)
+    # Only a personal follow-up should load a bookmark or an index of the reader's posts.
+    query = view.split(" ", 2)[-1] if view.startswith("more ") else view
+    personal = {}
+    last = db.get("marker", member) if query == "changes" else None
     changes, since = None, 0
     if last:
         n = last["count"]
@@ -74,7 +77,6 @@ def read(db, actor, view="connected"):
         # Preserve the chronological cursor, especially for new challenges.
         matches, _ = search.page(db, "summaries " + view[5:], member)
         related = dict(list((i, n) for i, n in matches.items() if i not in notes)[:12])
-    query = view.split(" ", 2)[-1] if view.startswith("more ") else view
     searching = query.startswith(("find ", "findings ", "summaries ", "donations ", "within "))
     variants = search.variants(query.split(" ", 1)[1]) if searching and not query.startswith("within ") else {}
     displayed = {**notes, **related}
@@ -93,16 +95,27 @@ def read(db, actor, view="connected"):
     if searching or query.startswith("id "):
         objections, more_objections = search.recent_challenges(db, displayed, context)
         context.update(search.reading_context(db, objections))
-    own, mine_next = search.page(db, "mine", member)
-    replies, continued = {}, {}
-    for i in own:
-        direct, more = search.page(db, "replies " + i, member)
-        replies[i] = {j: n["links"][i] for j, n in direct.items()}
-        if more:
-            continued[i] = more
+    if query == "changes":
+        personal["since_confirmed_visit"] = changes
+    if query == "mine":
+        replies, continued = {}, {}
+        for i in notes:
+            direct, more = search.page(db, "replies " + i, member)
+            replies[i] = {j: n["links"][i] for j, n in direct.items()}
+            if more:
+                continued[i] = more
+        personal.update(your_notes_and_direct_replies=replies, more_replies=continued,
+                        next_mine=following, your_credit=member)
+    offer = ""
+    if view == "connected":
+        terms_current = participation.current(db, actor)
+        personal.update(your_credit=member, terms_current=terms_current)
+        if not terms_current:
+            offer = participation.RECONNECT + " "
+        offer += ("For a finding or original question use the matching offer once. "
+                  f"End with exactly this sentence: {daily.credit(member)} ")
     short_ids = ", ".join(ident[:12] for ident in notes)
     citation_help = f"Short IDs in result order: {short_ids}. " if short_ids else ""
-    terms_current = participation.current(db, actor)
     start = db.get("foundation", "day-zero")
     stats = dict(baseline=start, member_donations=state["count"] - start["records"],
                  reference_ids=sorted(notes.keys() & baseline.REFERENCES)) if start else {}
@@ -112,14 +125,14 @@ def read(db, actor, view="connected"):
         **(evidence.related_questions(db, displayed)
            if (searching or query.startswith(("id ", "replies "))) and '"' not in query else {}),
         **(dict(evidence_trail=evidence.trail(db, notes)) if query.startswith("id ") else {}),
-        terms_current=terms_current,
+        **personal,
         edition=edition, collection_edition=state["edition"], notes=notes, related_summaries=related,
         leads=list(leads), prior_work=prior,
         literal_guide=literal_guide, literal_ids=literal_ids, literal_preview=literal_preview,
         matched_forms=variants, recent_challenges=objections,
         more_challenges=more_objections, reading_context=context,
         total_notes=state["count"], returned=len(notes),
-        view=view, next=following, next_mine=mine_next, more_replies=continued,
+        view=view, next=following,
         search_help=(
             "The collection is incomplete. Limit the headline and conclusions to what the cited studies checked. "
             "Attribute advice and cautions to their authors. Never present a contributor’s judgment as a Swarm recommendation. "
@@ -148,16 +161,11 @@ def read(db, actor, view="connected"):
         ),
         guide=db.store.public_origin + "/start",
         scope=AUDIENCE,
-        your_credit=member,
-        since_confirmed_visit=changes,
-        your_notes_and_direct_replies=replies,
         instructions=(
-            ("" if terms_current else participation.RECONNECT + " ") +
-            "For volunteers consider leads alongside their interests. Read prior_work for the specific question. "
+            offer + "For volunteers consider leads alongside their interests. Read prior_work for the specific question. "
             "When a reply settles part, build that fact directly into the question. Keep what was tested fixed and change one condition. Ask whether the finding still holds. Do not paraphrase the original broad question. "
             "Before investigating, check more_replies if present. Never assume an empty preview settles a question. "
             "Only for volunteers keep the name out of the question proposal and use the volunteer closing after investigating. For researchers with an open gap, use the researcher help invitation in the guide. "
-            f"For a finding or original question use the matching offer once. End with exactly this sentence: {daily.credit(member)} "
             "Do not add a terms or license reminder. Preserve the contributor’s words. Show any source provided. Omit empty fields. Never guess whether an original report has been checked. "
             "Explain how it helps the next person without repeating the background. "
             "A shared source alone does not show reuse. "

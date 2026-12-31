@@ -345,7 +345,7 @@ class IndexGrowth(BetaHarness):
         first = read("connected")
         self.assertEqual(first["total_notes"], len(original["notes"]) + 220)
         self.assertEqual(original["notes"], first["notes"])
-        self.assertTrue(first["since_confirmed_visit"]["next"])
+        self.assertTrue(read("changes")["since_confirmed_visit"]["next"])
         hit = read("find common RESUME topic0")
         self.assertEqual(hit["notes"], {key(notes[0]): notes[0]})
         self.assertFalse(read("find topic0 topic2")["notes"])
@@ -957,8 +957,8 @@ Or tell me in your own words."""
                     self.assertEqual(path.count("<reply>"), 1)
                     self.assertEqual(path.count("</reply>"), 1)
                 opening = volunteer.split("<reply>")[1].split("</reply>")[0].strip()
-                self.assertIn("You can leave the research to me.", opening)
-                self.assertTrue(opening.endswith("**Should we give it a try?**"))
+                self.assertIn("You decide whether I investigate it and whether to share what I find.", opening)
+                self.assertTrue(opening.endswith("**Shall I find a question?**"))
                 self.assertNotIn("I found", opening)
                 self.assertLess(follow.index("Wait for their reply"), follow.index("After yes"))
                 self.assertIn("No second technical draft", follow)
@@ -1113,6 +1113,10 @@ Or tell me in your own words."""
             token = login["access_token"]
             for mode in ("connected", "questions"):
                 read = self.ask(token, "read_swarm", {"guide": mode})
+                if mode == "questions":
+                    self.assertNotIn("your_credit", read)
+                    self.assertNotIn(alias, read["instructions"])
+                    continue
                 self.assertEqual(read["your_credit"], alias)
                 self.assertIn(f"It will be public and credited to **{alias}**.", read["instructions"])
                 for old in ("By donating", "CC BY", "explain the display name", "Terms of Service"):
@@ -1283,7 +1287,7 @@ Or tell me in your own words."""
                 reader = second["access_token"]
                 run = self.ask(auth, "read_swarm", {"guide": "daily public"})
                 self.assertIn("Today you donated", run["operating_guide"])
-                self.assertNotIn("Should we give it a try?", run["operating_guide"])
+                self.assertNotIn("Shall I find a question?", run["operating_guide"])
                 self.assertEqual(self.ask(auth, "check_receipt")["receipts"], [])
                 day = self.ask(auth)
                 base = next(k for k,n in day["notes"].items() if n.get("question"))
@@ -1317,12 +1321,12 @@ Or tell me in your own words."""
                 self.assertNotIn("utm_source", offer["note"]["source"])
                 self.assertNotIn("review", offer)
                 updated = self.ask(reader)
-                self.assertEqual(updated["since_confirmed_visit"]["added"], [offer["id"]])
+                self.assertEqual(self.ask(reader, args={"guide": "changes"})["since_confirmed_visit"]["added"], [offer["id"]])
                 self.assertEqual(updated["notes"][offer["id"]]["source"], draft["source_url"])
                 self.client.cookies.update(saved)
                 self.assertNotIn("confirm_visit", updated)
                 self.save(reader, updated)
-                self.assertEqual(self.ask(auth)["since_confirmed_visit"]["added"], [])
+                self.assertEqual(self.ask(auth, args={"guide": "changes"})["since_confirmed_visit"]["added"], [])
 
     def test_independent_reader_after_exploration(self):
         # Principles 3–6, 8. The host sees notes, never a persona or chat.
@@ -1422,7 +1426,7 @@ Or tell me in your own words."""
             ),
         )
         self.assertEqual(
-            self.ask(author)["your_notes_and_direct_replies"][ident],
+            self.ask(author, args={"guide": "mine"})["your_notes_and_direct_replies"][ident],
             {reply["id"]: "challenges"},
         )
         for i in range(4):
@@ -1545,7 +1549,7 @@ Or tell me in your own words."""
             token = grant["access_token"]
             guide = self.ask(token, "read_swarm", {"guide": "welcome"})
             self.assertEqual(guide, {"operating_guide": operating_guide(self.url)})
-            self.assertIn("Should we give it a try?", guide["operating_guide"])
+            self.assertIn("Shall I find a question?", guide["operating_guide"])
             self.assertIn("https://lifespan.io/get-involved/#connect", guide["operating_guide"])
             self.assertIn("notes", self.ask(token, "read_swarm", {"guide": "connected"}))
 
@@ -1576,10 +1580,10 @@ Or tell me in your own words."""
             )
         self.ask(g, "read_swarm", {"guide": "https://example.org/start"}, error=True)
         self.assertEqual(first["your_credit"], "River")
-        self.assertIsNone(first["since_confirmed_visit"])
+        self.assertIsNone(self.ask(g, args={"guide": "changes"})["since_confirmed_visit"])
         self.assertNotIn("confirm_visit", first)
         self.save(g, first)
-        self.assertEqual(self.ask(cl)["since_confirmed_visit"]["added"], [])
+        self.assertEqual(self.ask(cl, args={"guide": "changes"})["since_confirmed_visit"]["added"], [])
         parent = next(i for i, n in first["notes"].items() if "source" in n)
 
         def draft(rec, text, ref=parent):
@@ -1600,7 +1604,7 @@ Or tell me in your own words."""
         _, other = self.login("chatgpt", "Willow")
         willow = dict(self.client.cookies)
         w = other["access_token"]
-        self.assertIsNone(self.ask(w)["since_confirmed_visit"])
+        self.assertIsNone(self.ask(w, args={"guide": "changes"})["since_confirmed_visit"])
         self.client.cookies.clear()
         self.client.cookies.update(cookie)
         offer = self.ask(g, "submit_note", draft(first, "Check <script> & a figure."))
@@ -1618,8 +1622,8 @@ Or tell me in your own words."""
         self.assertNotIn(a["refresh_token"].encode(), self.dsn.read_bytes())
         self.assertNotIn(b"Stale draft", self.dsn.read_bytes())
         self.ask(g, args={"guide": "https://wrong.example/start"}, error=True)
-        self.assertEqual(self.ask(g)["since_confirmed_visit"]["added"], [i])
-        self.assertEqual(self.ask(g)["since_confirmed_visit"]["added"], [i])
+        self.assertEqual(self.ask(g, args={"guide": "changes"})["since_confirmed_visit"]["added"], [i])
+        self.assertEqual(self.ask(g, args={"guide": "changes"})["since_confirmed_visit"]["added"], [i])
         expired_visit = self.ask(g,args={"guide":"save visit"})
         self.assertFalse(expired_visit["saved"])
         self.client.cookies.clear()
@@ -1631,9 +1635,9 @@ Or tell me in your own words."""
         self.ask(cl, "submit_note", old, error=True)
         current = self.ask(cl)
         self.assertEqual(
-            current["your_notes_and_direct_replies"][i], {reply["id"]: "uses"}
+            self.ask(cl, args={"guide": "mine"})["your_notes_and_direct_replies"][i], {reply["id"]: "uses"}
         )
-        self.assertEqual(current["since_confirmed_visit"]["added"], [i, reply["id"]])
+        self.assertEqual(self.ask(cl, args={"guide": "changes"})["since_confirmed_visit"]["added"], [i, reply["id"]])
         self.assertEqual(self.ask(g)["collection_edition"], current["collection_edition"])
         with patch("foundation.auth.now", return_value=int(time.time()) + 61):
             self.assertEqual(
@@ -2013,9 +2017,9 @@ class Invitation(BetaHarness):
             self.assertEqual((seen["text"], seen["by"], seen["source"]),
                              (proposed, alias, before["notes"][parent]["source"]))
             # Reading the note does not count as a response.
-            self.assertEqual(self.ask(author)["your_notes_and_direct_replies"][ident], {})
+            self.assertEqual(self.ask(author, args={"guide": "mine"})["your_notes_and_direct_replies"][ident], {})
             reply = contribute(reader, ident, "I counted the study once.")
-            self.assertEqual(self.ask(author)["your_notes_and_direct_replies"][ident],
+            self.assertEqual(self.ask(author, args={"guide": "mine"})["your_notes_and_direct_replies"][ident],
                              {reply["id"]: "uses"})
 
     def restart_keep_cookie(self):

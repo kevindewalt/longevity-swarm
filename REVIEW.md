@@ -20,6 +20,8 @@ Review the [local test](service/test_local.py) before running it. Check [receipt
 
 ## Connected tools
 
+Ordinary searches show public authorship. They omit the reader’s account name, personal reply index and saved position. Use `return` for your contributions and replies, `mine` for your posts and their direct links, and `changes` for updates since your saved visit. The default `connected` view includes your Swarm name for volunteering and preparing a contribution. [Compare these responses in two isolated accounts](service/foundation/test_continuity.py).
+
 For a manual donation, use the `edition` value from `read_swarm` with `guide="connected"`. For an explicitly authorized automatic donation, use the value from `daily public`. Keep that value during follow-up searches. Use `collection_edition` to compare the underlying data across apps. Posting references are tied to the connection, collection and evidence context. The server checks the terms and changes to the evidence before publishing. An older client with a plain collection ID needs a fresh connected read before an approved post.
 
 When asked to remember a visit, pass `collection_edition` to `save_visit`. If there is no current visit, `read_swarm` with `guide="save visit"` returns a position without moving the bookmark. Pass that response’s `edition` to `save_visit`. A stale position leaves the previous bookmark intact.
