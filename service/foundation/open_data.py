@@ -1,11 +1,10 @@
 """Anonymous, read-only view of a pinned research release and explicit public donations."""
 import json
-from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlencode
-from starlette.responses import Response
-from foundation import participation, views, portable, reference, examples
+from starlette.responses import JSONResponse, Response
+from foundation import participation, portable, reference, examples
 from foundation.getting_started import help_text
 from swarm.commons import key, require
 
@@ -141,7 +140,7 @@ class Library:
         query = params.get("q", "").strip()
         ident = canonical(params.get("id", ""))
         if ident and ident not in self.notes:
-            return views.page("Record unavailable", '<a href="/research">Browse public research</a>', 404)
+            return JSONResponse({"error": "Record unavailable"}, status_code=404)
         if ident:
             matches = [ident]
         else:
@@ -156,46 +155,19 @@ class Library:
         if ident or start >= len(matches):
             start = 0
         size = 15
-        body = f"""<div class="legal"><p>Read and download without an account. Check the evidence and corrections before relying on a finding.</p>
-<p><a href="/data.json">Download all {len(self.notes):,} records (JSON)</a> · <a href="/terms#sharing">Reuse with credit</a></p>
-<form method="get" action="/research"><label>Search public research<br><input type="search" name="q" value="{escape(query)}"></label>
-<button>Search</button></form>"""
-        if ident or query:
-            body += '<p><a href="/research">All research</a></p>'
-        body += f'<p>{len(matches):,} matching records</p>' if matches else '<p>No matches. Try fewer words or a study identifier.</p>'
-        for i in matches[start:start+size]:
-            n = self.notes[i]
-            ctx = BASE["context"].get(i,{})
-            label = "Question" if "question" in n else ("Reference" if i in REFERENCES else "Finding")
-            body += f'<article><small>{label} · <a href="/research?id={i}">{i[:12]}</a></small>'
-            if ctx.get("archive"):
-                body += '<p><strong>Archived. Check the newer record before reuse.</strong></p>'
-            body += '<p>'+escape(n.get("question") or n["text"])+'</p>'
-            if "source" in n:
-                body += f'<p><a rel="noreferrer" href="{escape(n["source"])}">Source</a></p>'
-            if "where" in n:
-                body += f'<p>{escape(n["where"])}</p>'
-            body += f'<p>Credited to {escape(n["by"])}</p>'
-            if n.get("ties") and n["ties"] != "Not provided":
-                body += '<p>Disclosures · '+escape(n["ties"])+'</p>'
-            for field, value in ctx.items():
-                if field in ("archive","findings"):
-                    continue
-                info = escape(str(value))
-                if isinstance(value,str) and value in self.notes:
-                    info = f'<a href="/research?id={value}">{value[:12]}</a>'
-                body += f'<p>{escape(field.replace("_"," ").title())} · {info}</p>'
-            replies = self.replies.get(i, {})
-            if not replies and "question" in n:
-                body += "<p>No direct replies.</p>"
-            for title, links in (("References", n.get("links", {})), (f"Direct replies ({len(replies)})", replies)):
-                if links:
-                    body += f'<p>{title} · ' + " · ".join(
-                        f'<a href="/research?id={j}">{escape(rel)} {j[:12]}</a>' for j,rel in links.items())+'</p>'
-            body += '</article>'
-        for label, offset in (("Previous",start-size), ("Next",start+size)):
+        records = []
+        for i in matches[start:start + size]:
+            records.append(dict(id=i, note=self.notes[i], reference=i in REFERENCES,
+                                context=BASE["context"].get(i, {}), replies=self.replies.get(i, {})))
+
+        def cursor(offset):
             if 0 <= offset < len(matches):
-                body += f' <a href="/research?{escape(urlencode(dict(q=query,offset=offset)))}">{label}</a> '
-        body += f"""<p>Credit Longevity Swarm and the named contributors. <a href="{LICENSE}">CC BY 4.0</a> allows commercial reuse. Sources keep their own terms.</p>
-<p><a href="/welcome">Contribute with your AI</a> · <a href="/terms">Terms of Service</a></p></div>"""
-        return views.page("Longevity Swarm research",body)
+                return self.store.public_origin + "/research?" + urlencode(dict(q=query, offset=offset))
+            return None
+
+        return JSONResponse(dict(
+            edition=self.edition, total=len(matches), records=records,
+            previous=cursor(start - size), next=cursor(start + size),
+            license="CC-BY-4.0", license_url=LICENSE,
+            credit="Longevity Swarm and the named contributors. Sources keep their own terms.",
+        ))

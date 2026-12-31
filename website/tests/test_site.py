@@ -14,7 +14,7 @@ import json
 import html
 import re
 
-ROUTES = ("/participate", "/how-it-works", "/about")
+ROUTES = ("/how-it-works", "/about")
 
 
 class PublicSite(unittest.TestCase):
@@ -32,18 +32,14 @@ class PublicSite(unittest.TestCase):
         with urlopen("http://127.0.0.1:%d%s" % (self.server.server_port, path)) as response:
             return response.read().decode()
 
-    def check_reader_contract(self, home, pages):
+    def check_reader_contract(self, pages):
         # Compare the delivered surface to the independently documented reader decisions.
         # A functioning link can still reintroduce a retired workflow.
         for page in pages:
             nav = page.split('id="links"',1)[1].split('</div>',1)[0]
             self.assertEqual(set(re.findall(r'href="([^"]+)"',nav)), {"/how-it-works","/about"})
             self.assertNotRegex(page, r'(?i)href="/(?:projects|tasks|activity|join|compare|funding|hearing)(?:[./?#"]|$)')
-        hero = home.split('<section class="sky">',1)[1].split('</section>',1)[0]
-        self.assertRegex(hero, r'<p id="message">[^<]+/start</p>')
-        self.assertRegex(hero, r'(?s)class="direction">[^<]+</p>\s*<p id="message">[^<]+/start</p>.*id="copy"')
-        self.assertEqual(hero.count('id="copy"'),1)
-        self.assertNotRegex(hero, r'(?i)<(?:details|select|form)\b')
+            self.assertNotRegex(page, r"/welcome|/participate")
 
     def test_public_security_draft(self):
         # Principles 2, 6 and 9. No sign-in or script to inspect the dated plan.
@@ -263,28 +259,9 @@ ticket.verified_browser ties url watermark.tip where""".split())
         self.assertIn("@font-face", self.get("/security.css"))
 
     def test_reader_contract(self):
-        home = self.get("/participate")
-        self.check_reader_contract(home,[self.get(route) for route in ROUTES])
-        def check_prompt_style(css):
-            block = re.search(r"\.invitation #message\s*\{([^}]+)\}", css).group(1)
-            self.assertIn("monospace", block)
-            self.assertIn("border:", block)
-            self.assertIn("overflow-wrap:anywhere", block)
-
-        css = self.get("/beta.css")
-        check_prompt_style(css)
-        with self.assertRaises(AssertionError):
-            check_prompt_style(css.replace("monospace", "sans-serif"))
-        # Negative controls are in memory. Never edit the site to run them.
-        for label,bad in (
-            ("working old footer link",home.replace("</footer>",'<a href="/projects#walking">Explore</a></footer>')),
-            ("role gate",home.replace('<p id="message">','<select></select><p id="message">')),
-            ("separate URL",home.replace("Follow the instructions at", "</p><small>Follow the instructions at")),
-            ("missing start",home.replace('id="copy"','id="other"')),
-            ("new navigation category",home.replace('href="/about"','href="/research"')),
-        ):
-            with self.subTest(label=label), self.assertRaises(AssertionError):
-                self.check_reader_contract(bad,[bad])
+        self.check_reader_contract([self.get(route) for route in ROUTES])
+        for route in ("/", "/security", "/data-model", "/media", *ROUTES):
+            self.assertNotRegex(self.get(route), r"/welcome|/participate|/join\b")
 
     def test_shared_shell(self):
         for path in ROUTES:
@@ -306,9 +283,6 @@ ticket.verified_browser ties url watermark.tip where""".split())
                 self.assertNotIn('href="https://github.com/example-org/research-pilot"', page)
 
     def test_about(self):
-        home = self.get("/participate")
-        self.assertIn('id="copy"', home)
-        self.assertNotIn('href="/guiding-principles"', home)
         about = self.get("/about")
         self.assertEqual(about, self.get("/about/"))
         self.assertEqual(about, self.get("/guiding-principles"))
@@ -325,12 +299,12 @@ ticket.verified_browser ties url watermark.tip where""".split())
             self.assertTrue(sep)
             # Principles 2, 6 and 9. A valid pilot link still gives the wrong collection.
             self.assertIn("Ask your AI",model)
-            self.assertIn('href="https://mcp.longevityswarm.com/welcome"',model)
+            self.assertNotIn("/welcome", model)
             self.assertNotRegex(page,r'href="/(?:start|notes.json|protocol.txt|participate)"|how-it-works.txt')
 
         check_about(about)
         for broken in (about.replace("Guiding principles</h2>", "Guiding principles</h2><p>These guide what we build.</p>"),
-                       about.replace("founder", ""), about.replace('https://mcp.longevityswarm.com/welcome','/notes.json'),
+                       about.replace("founder", ""), about.replace("Under the hood</h2>", "Under the hood</h2>/welcome"),
                        about.replace("operates this site", "")):
             with self.assertRaises(AssertionError):
                 check_about(broken)
@@ -345,10 +319,6 @@ ticket.verified_browser ties url watermark.tip where""".split())
             self.assertIn(text, about)
 
     def test_workflow(self):
-        homepage = self.get("/participate")
-        self.assertNotIn('id="workflow"', homepage)
-        self.assertNotIn('/workflow.css', homepage)
-        self.assertIn('href="/how-it-works">How it works</a>', homepage)
         page = self.get("/how-it-works")
         self.assertEqual(page, self.get("/how-it-works/"))
         self.assertIn('href="/workflow.css"', page)
@@ -356,14 +326,12 @@ ticket.verified_browser ties url watermark.tip where""".split())
         # Principles 2, 3, 5 and 6. Preserve choice and direct the visitor to their own AI.
         for phrase in ("their own AI", "Ask ChatGPT or Claude", "You choose whether to investigate",
                        "you decide whether to donate", "your Swarm name", "Ask your AI how the Swarm works",
-                       'id="post"', 'id="share"', 'href="https://mcp.longevityswarm.com/welcome"',
+                       'id="post"', 'id="share"',
                        'href="https://mcp.longevityswarm.com/data.json"', "without an account"):
             self.assertIn(phrase,page)
         self.assertNotRegex(page.split("<footer", 1)[0], r'how-it-works.txt|onrender.com|href="/research|/participate|GitHub|Get the prompt')
 
     def test_agency(self):
-        for call in ("fetch(", "XMLHttpRequest", "sendBeacon", "localStorage", ".innerHTML"):
-            self.assertNotIn(call, self.get("/beta.js"))
         from urllib.error import HTTPError
         with self.assertRaises(HTTPError) as closed:
             self.get("/atlas.js")
@@ -431,17 +399,6 @@ ticket.verified_browser ties url watermark.tip where""".split())
             self.assertEqual(image[:8], b"\x89PNG\r\n\x1a\n")
             self.assertEqual(int.from_bytes(image[16:20], "big"), 1200)
             self.assertEqual(int.from_bytes(image[20:24], "big"), 630)
-
-    def test_invitation(self):
-        for path in ("/participate", "/participate/"):
-            page = self.get(path)
-            self.assertNotIn('content="<a',page)
-            self.assertEqual(page.count('id="copy"'), 1)
-            self.assertIn('src="/beta.js"', page)
-            self.assertIn('<p id="message">Use the Longevity Swarm connection to ask me what I want to accomplish. Follow the instructions at https://mcp.longevityswarm.com/start</p>', page)
-            self.assertIn("Already connected? Copy this prompt and paste it into ChatGPT or Claude", page)
-            self.assertNotIn("aria-pressed=", page.split('class="invitation"')[1].split('</section>')[0])
-            self.assertNotIn("/protocol.txt", page)
 
     def test_retired_pilot(self):
         from urllib.error import HTTPError

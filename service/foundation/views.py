@@ -3,8 +3,8 @@ from html import escape as e
 from starlette.responses import HTMLResponse
 
 from foundation import daily, participation
-from foundation.domains import endpoint
-from foundation.getting_started import APPS, CHATGPT_PLUGINS, CHATGPT_RETRY, CLAUDE_PLUGINS, MODEL_TIP, TAB, claude_install_url, starter
+from foundation.getting_started import TAB
+
 
 TERMS = '<a class="terms" href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>'
 AGREE = f'<p>By participating, you agree to the {TERMS}.</p>'
@@ -45,11 +45,6 @@ def daily_example(key):
     )
 
 
-def copy_card(key, label, text):
-    return (f'<article><code id="{key}" style="user-select:all">{e(text)}</code><br>'
-            f'<button hidden data-copy="{key}">{e(label)}</button></article>')
-
-
 def page(title, body, status=200, *, tab_title=None):
     tab_title = tab_title or (title if TAB in title else title + " · " + TAB)
     return HTMLResponse(
@@ -88,10 +83,7 @@ def connection_confirmation(label, member, *, email_verified, destination=""):
     )
     if destination:
         success = f"<p>Continue only if you started this connection. Sign-in returns to <b>{e(destination)}</b>.</p>"
-        resume = "After connecting, return to your AI and say “Done”."
-    else:
-        resume = (f"If your AI helped you connect, return to that chat after connecting and say “Done”. "
-                  f"Otherwise, go to <b>Step 4 — Get started</b> in the browser tab titled <b>{TAB}</b>.")
+    resume = "After connecting, return to your AI and say “Done”."
     return page(
         "Your email is verified" if email_verified else "Connect " + label,
         f"""<p>Connect {label} to the Longevity Swarm to explore research and share findings.</p>
@@ -110,120 +102,3 @@ def connection_confirmation(label, member, *, email_verified, destination=""):
 </details>
 </form>""",
     )
-
-
-def welcome(origin, email_enabled, app=None, *, invited=False):
-    if app not in ("claude", "chatgpt"):
-        return page(
-            "Get started with the Longevity Swarm",
-            f"""<p>{MODEL_TIP} Copy this prompt into ChatGPT, Claude or your preferred AI app.</p>
-{copy_card("starter", "Copy prompt", starter(origin))}
-<h2>Prefer to connect manually?</h2>
-<nav><a href="/welcome?app=chatgpt">ChatGPT</a><a href="/welcome?app=claude">Claude</a></nav>
-<script src="/welcome.js"></script>""",
-        )
-
-    label, _ = APPS[app]
-    server = copy_card("url", "Copy", endpoint(origin))
-    if app == "claude":
-        fallback = f"""<p>If you’re starting a new chat, <a href="#ask">copy the prompt below</a> and add your question.</p>
-<p>If the link fails, open <a href="{e(CLAUDE_PLUGINS)}" target="_blank" rel="noopener noreferrer">Claude Plugins</a>.
-Choose <b>Add → Add custom connector</b>. Use the server URL below, the name <b>Longevity Swarm</b> and <b>OAuth</b>.</p>{server}"""
-        setup = f"""<h2>1. <a href="{e(claude_install_url(origin))}" target="_blank" rel="noopener noreferrer">Connect the Longevity Swarm to Claude</a></h2>
-<p>Sign in to the same Claude account you use in chat if prompted. The link fills in the server and name.</p>
-<h2>2. Review the connection</h2>
-<p>Check the server and read the warning. If you agree, choose <b>Continue</b>, then <b>Confirm and add</b>. Choose <b>Connect</b> if prompted.</p>"""
-        back = "When Claude shows <b>Connected</b>"
-    else:
-        fallback = f"<p>Connected, but the Swarm is missing from this chat? {CHATGPT_RETRY}</p>"
-        setup = f"""<h2>1. Copy the MCP server URL</h2>
-{server}
-<h2>2. <a href="{CHATGPT_PLUGINS}" target="_blank" rel="noopener noreferrer">Open ChatGPT Plugins</a></h2>
-<p>Open this link in your browser. Sign in to ChatGPT with the same account you use in chat if prompted.</p>"""
-        add = """<li>Choose <b>Add</b> or <b>+</b>, then <b>Add custom MCP server</b>.</li>
-<li>Enter <b>Longevity Swarm</b> under Name. Paste the URL under Server URL and leave <b>OAuth</b> selected.</li>
-<li>Read the warning. If you agree, check the box and click <b>Create as a plugin</b>.</li>
-<li>If you see <b>Connect</b>, click it. Then choose <b>Continue to Longevity Swarm</b>.</li>"""
-        setup += f"<ol>{add}</ol>"
-        back = "When ChatGPT says <b>“Primary is now connected”</b>"
-
-    opens = " that opens" if app == "claude" else ""
-    verification = (
-        f"Enter your email on the Swarm page{opens} and click <b>Email me a code</b>. Enter the code from your inbox, click <b>Verify email</b>, then <b>Connect {label}</b>."
-        if email_enabled
-        else "Email sign-in is unavailable right now. Please try again later."
-    )
-    if invited:
-        verification = "Check <b>your display name</b> on the Swarm page and choose <b>Connect</b>."
-    screenshot = (
-        '<figure><img src="/chatgpt.png" width="1334" height="1570" style="height:auto" '
-        'alt="ChatGPT form with Longevity Swarm as the name, the MCP server URL and OAuth selected."></figure>'
-        if app == "chatgpt" else ""
-    )
-    return page(
-        f"Connect {label} to the Longevity Swarm",
-        f"""
-{AGREE}
-<details id="troubleshooting"><summary>Need help?</summary>
-<p>Tell {label} where you got stuck.</p>{fallback}</details>
-{setup}
-{screenshot}
-<h2>3. {"Confirm your name" if invited else "Verify your email"}</h2>
-<p>{verification}</p>
-<h2 id="ask">4. Get started</h2>
-<p>{back}, return to that chat and say “Done” if it helped you connect.</p>
-<p>Starting a new chat? {MODEL_TIP} Paste this prompt into {label}.</p>
-{copy_card("starter", "Copy prompt", starter(origin))}
-<script src="/welcome.js"></script>""",
-        tab_title=TAB,
-    )
-
-
-COPY_JS = """const choices = document.querySelectorAll('a[href^="/welcome?app="]');
-if (choices.length && location.hash) {
-  const invitation = location.hash.slice(1);
-  history.replaceState(null, "", location.pathname);
-  for (const choice of choices) {
-    choice.addEventListener("click", event => {
-      event.preventDefault();
-      const form = document.createElement("form");
-      form.method = "post";
-      form.action = "/confirm-invite";
-      const app = new URL(choice.href).searchParams.get("app");
-      for (const [name, value] of Object.entries({invitation, app})) {
-        const input = document.createElement("input");
-        input.type = "hidden";
-        input.name = name;
-        input.value = value;
-        form.append(input);
-      }
-      document.body.append(form);
-      form.submit();
-    });
-  }
-}
-if (navigator.clipboard) {
-  const labels = new Map(Array.from(document.querySelectorAll('[data-copy]'),
-                                    b => [b, b.textContent]));
-  let timer;
-  function resetLabels() {
-    clearTimeout(timer);
-    for (const [button, label] of labels) button.textContent = label;
-  }
-  for (const b of labels.keys()) {
-    b.hidden = false;
-    b.onclick = async () => {
-      resetLabels();
-      const target = document.getElementById(b.dataset.copy);
-      try {
-        await navigator.clipboard.writeText(target.textContent);
-        resetLabels();
-        b.textContent = 'Copied';
-      } catch {
-        window.getSelection().selectAllChildren(target);
-        b.textContent = 'Copy selected text';
-      }
-      timer = setTimeout(resetLabels, 1800);
-    };
-  }
-}"""

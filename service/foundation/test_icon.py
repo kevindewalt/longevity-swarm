@@ -34,4 +34,4 @@ class ServerIdentity(BetaHarness):
         self.assertEqual(icon.headers["content-type"], "image/png")
         self.assertEqual(icon.content[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual(struct.unpack(">II", icon.content[16:24]), (512, 512))
-        self.assertIn('href="/swarm-icon.png"', self.client.get("/welcome").text)
+        self.assertIn('href="/swarm-icon.png"', self.client.get("/terms").text)

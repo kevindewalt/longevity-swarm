@@ -68,11 +68,10 @@ class Gateway(BaseHTTPRequestHandler):
             "/data.json": "https://mcp.longevityswarm.com/data.json",
             "/terms": "https://mcp.longevityswarm.com/terms",
             "/how-it-works.txt": "https://mcp.longevityswarm.com/how-it-works.txt",
-            "/join": "https://mcp.longevityswarm.com/welcome",
             "/start.txt": "https://mcp.longevityswarm.com/start",
             "/protocol.txt": "https://mcp.longevityswarm.com/swarm-protocol.txt",
         }.get(old)
-        if old in ("/projects","/tasks","/activity","/hearing","/funding","/compare","/research") or old.startswith("/research/"):
+        if old in ("/join","/participate","/projects","/tasks","/activity","/hearing","/funding","/compare","/research") or old.startswith("/research/"):
             destination = "/"
         if old in ("/notes.json","/research.json"):
             return self.reply(410, {"current_collection":"https://mcp.longevityswarm.com/data.json"})
@@ -86,7 +85,6 @@ class Gateway(BaseHTTPRequestHandler):
         if path in ("/media", "/media/"):path="/media.html"
         if path in ("/security", "/security/"):path="/security.html"
         if path in ("/data-model", "/data-model/"):path="/data-model.html"
-        if path.rstrip("/")=="/participate":path="/participate.html"
         if path in ("/about","/about/"):path="/guiding-principles.html"
         if path.rstrip("/") in ("/how-it-works","/guiding-principles"):path=path.rstrip("/")+".html"
         if not re.fullmatch(r"/[a-zA-Z0-9_./-]+",path) or ".." in path or "//" in path:return self.reply(404,{})
@@ -94,7 +92,7 @@ class Gateway(BaseHTTPRequestHandler):
         if not file.is_file():return self.reply(404,{"error":"not found"})
         if file.suffix==".html":
             page=file.read_bytes()
-            for part in ("header","footer","prompt"):
+            for part in ("header","footer"):
                 mark=f"<!--{part}-->".encode()
                 if mark in page:
                     page=page.replace(mark,(BASE/"www"/(part+".inc")).read_bytes())

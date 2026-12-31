@@ -400,10 +400,8 @@ class PublicResearch(BetaHarness):
             guide = response.text
             for phrase in ("/swarm-v1.zip", "competitor", "sponsors", "/credits-v1.json"):
                 self.assertIn(phrase, guide)
-            for path in ("/welcome", "/research", "/welcome?app=claude", "/welcome?app=chatgpt"):
-                self.assertNotIn("/how-it-works.txt", guest.get(path).text)
+            self.assertNotIn("/how-it-works.txt", guest.get("/research").text)
             self.assertIn(guide.rstrip(), guest.get("/start").text)
-            self.assertNotIn('href="/research"', guest.get("/welcome").text)
             self.assertNotIn("/research",guide)
             data = guest.get("/data.json").json()
             self.assertEqual(data["edition"], response.headers["x-swarm-edition"])
@@ -504,7 +502,10 @@ class PublicResearch(BetaHarness):
             self.assertIn("Your finding is now part",shared["follow_up"])
             self.assertEqual(item["text"],shared["note"]["text"])
             self.assertEqual(item["source_url"],shared["note"]["source"])
-            self.assertIn("Sequoia result &lt;script&gt;",guest.get(url).text)
+            public_record = guest.get(url)
+            self.assertEqual(public_record.headers["content-type"], "application/json")
+            self.assertEqual(public_record.json()["records"][0]["note"], dict(shared["note"], links={}))
+            self.assertNotIn(parent, public_record.text)
             read = guest.get("/data.json")
             self.portable(guest, read)
             data = read.json()
@@ -522,9 +523,9 @@ class PublicResearch(BetaHarness):
             self.assertNotIn(parent,read.text)
             for private in (token,shared["receipt"]["terms_event"],"Do not publish this draft","CedarTest","WillowTrial","private research draft"):
                 self.assertNotIn(private,read.text)
-            html = guest.get("/research",params={"q":"Sequoia result"}).text
-            self.assertIn("Sequoia result &lt;script&gt;",html)
-            self.assertNotIn("<script>",html)
+            search = guest.get("/research",params={"q":"Sequoia result"})
+            self.assertEqual(search.headers["content-type"], "application/json")
+            self.assertEqual(search.json()["records"][0]["note"]["text"], item["text"])
             self.assertEqual(guest.get("/research?id="+parent).status_code,404)
             self.assertEqual(guest.get("/research?id="+shared["id"]).status_code,200)
             self.restart()
@@ -672,36 +673,32 @@ class Beta(BetaHarness):
                     "text": f"{intro}\n\n{action}\n\n{prompt}\n",
                     "html": f'<p>{intro}</p><p>{action}</p><p>{prompt}</p>',
                 })
-        first = self.client.get("/welcome").text
-        self.assertIn("Prefer to connect manually?", first)
-        self.assertIn(action, first)
-        self.assertEqual(first.count(starter(self.url)), 1)
-        self.assertNotIn("invitation", first.lower())
-        self.assertNotRegex(first, "Activate|Copy URL|model picker|Free and Go|daily task")
-        for app in ("Claude", "ChatGPT"):
-            path = f"/welcome?app={app.lower()}"
-            self.assertIn(f'href="{path}">{app}</a>', first)
-            selected = self.client.get(path).text
-            self.assertIn(f"Connect {app}", selected)
-            self.assertIn('data-copy="url">Copy</button>', selected)
-            self.assertIn(f"Connect {app} to the Longevity Swarm", selected)
-            self.assertNotRegex(selected, "Already connected|Keep this tab|Swarm Beta|onrender.com|<header>")
-            self.assertIn("Copy prompt", selected)
-            self.assertNotRegex(selected, "Activate|name in your invitation")
-        self.assertEqual(first, self.client.get("/welcome?app=unknown").text)
+
+    def test_direct_start_and_public_data(self):
+        # Principles 2, 6 and 9. No parallel setup or search interface.
+        for route in ("/welcome", "/welcome.js", "/welcome?app=claude", "/welcome?app=chatgpt"):
+            self.assertIn(self.client.get(route).status_code, (404, 410), route)
+        self.assertNotIn("/welcome", self.client.get("/start").text)
+        result = self.client.get("/research")
+        self.assertEqual(result.headers["content-type"], "application/json")
+        first = result.json()
+        second = self.client.get(first["next"]).json()
+        self.assertNotEqual(first["records"][0]["id"], second["records"][0]["id"])
+        self.assertEqual(self.client.get(second["previous"]).json(), first)
+        row = first["records"][0]
+        self.assertEqual(self.client.get("/research?id=" + row["id"]).json()["records"], [row])
+        self.assertIn("replies", row)
+        self.assertIn("context", row)
+        self.assertNotIn("/welcome", result.text)
 
     def test_public_research_in_chat(self):
         # Principles 2, 4, 6, 8, 9. Both apps can read before connecting.
         public = self.client.get("/start").text
-        page = self.client.get("/welcome?app=claude").text
         self.assertIn("read research without connecting", self.client.get("/help.txt").text)
-        for text in (public, page):
-            self.assertNotIn("These two reports describe one study", text)
+        self.assertNotIn("These two reports describe one study", public)
         self.assertIn("Never send private details", public)
         self.assertIn("wait before investigating", public)
         self.assertIn("If you cannot read the records", public)
-        self.assertIn('<details id="troubleshooting">', page)
-        self.assertNotIn("<details open", page)
 
     def test_one_public_start(self):
         # Principles 2, 3, 5, 6, 9. One anonymous fetch even if links cannot be followed.
@@ -733,10 +730,6 @@ class Beta(BetaHarness):
                        "Call submit_note", 'parents=[], where="original question"'):
             self.assertNotIn(phrase, text)
         for app in ("chatgpt", "claude"):
-            page = self.client.get("/welcome?app=" + app).text
-            self.assertEqual(page.count(starter(self.url)), 1)
-            self.assertIn('data-copy="starter"', page)
-            self.assertNotIn("/help.txt", page)
             self.client.cookies.clear()
             name = "Fir" + app
             token = self.login(app, name)[1]["access_token"]
@@ -783,7 +776,6 @@ class Beta(BetaHarness):
         for detail in ("Add or +", "Add custom MCP server", "Add custom connector",
                        "Verify email", "Connect ChatGPT", "Connect Claude", "After connecting"):
             self.assertIn(detail, start)
-        self.assertIn("Add</b> or <b>+", self.client.get("/welcome?app=chatgpt").text)
         self.assertNotIn("/welcome", operating_guide(self.url))
         self.assertIn("Reading needs no account", start)
 
@@ -802,7 +794,6 @@ class Beta(BetaHarness):
             self.assertIn("next message", text)
             self.assertIn("guide='welcome'", text)
             self.assertNotIn("in ChatGPT use + beside", text)
-        self.assertNotIn("just the setup link", self.client.get("/welcome").text)
 
     def test_chatgpt_plugin_missing_after_setup(self):
         # Principles 2, 5, 6. A plugin can become available to either chat later.
@@ -816,8 +807,6 @@ class Beta(BetaHarness):
             self.assertIn("Show me my choices", text)
             self.assertIn("next message here retry read_swarm", text)
             self.assertNotIn("take a minute", text)
-        self.assertIn(recovery, self.client.get("/welcome?app=chatgpt").text)
-        self.assertNotIn(recovery, self.client.get("/welcome?app=claude").text)
         self.assertIn("a plugin selection by itself", opening)
 
     def test_claude_setup_survives_query_removal(self):
@@ -841,42 +830,24 @@ class Beta(BetaHarness):
 
     def test_chatgpt_setup_recovery(self):
         # Principles 2, 5, 6. Keep setup short and distinguish linking from chat access.
-        page = self.client.get("/welcome?app=chatgpt").text
         help_text = self.client.get("/help.txt").text
-        self.assertEqual(page.count("<h2"), 4)
-        self.assertIn('id="ask">4. Get started', page)
-        self.assertIn("Copy prompt", page)
-        self.assertNotIn("<details open", page)
-        self.assertEqual(page.count("<details"), 1)
-        self.assertIn('<details id="troubleshooting"><summary>Need help?</summary>', page)
         for part in ("Add custom MCP server", "Server URL", "OAuth", "Connect",
                      "Your Longevity Swarm sign-in code", "Re-enter or change email",
                      "Primary is now connected", "message box", "tell me my Swarm name",
                      "Never ask for their email address", "eight-digit", "five minutes",
                      "one per minute", "guide='return'", "your_credit", "Automatic registration"):
             self.assertIn(part, help_text)
-        self.assertNotRegex(page, r"Hokkaido|PubMed|public example|model picker|more reasoning|web search")
         for guide in (self.client.get("/start").text, operating_guide(self.url)):
             self.assertNotIn("public example at", guide)
             self.assertIn("your_credit", guide)
 
     def test_default_model_and_access_are_independent(self):
         # Principles 1, 2, 5, 6. A plan can restrict access regardless of model.
-        chatgpt, claude = [self.client.get("/welcome?app=" + name).text for name in ("chatgpt", "claude")]
-        for surface in (chatgpt, claude, self.client.get("/start").text, operating_guide(self.url)):
-            if surface not in (chatgpt, claude):
-                self.assertIn("current model", surface)
-                self.assertIn("more reasoning", surface)
+        for surface in (self.client.get("/start").text, operating_guide(self.url)):
+            self.assertIn("current model", surface)
+            self.assertIn("more reasoning", surface)
             self.assertNotRegex(surface, r"(?i)\b(pro|opus|fable|astra|ultra)\b|strongest (?:included )?(?:reasoning )?(?:model|setting)")
-        self.assertIn("Add custom MCP server", chatgpt)
-        self.assertIn("Add custom connector", claude)
         self.assertIn("Effort", operating_guide(self.url))
-        from foundation.getting_started import starter
-        for surface, other in ((chatgpt, "Claude"), (claude, "ChatGPT")):
-            self.assertNotIn(other, surface.replace(starter(self.url), ""))
-        for page in (chatgpt, claude):
-            self.assertNotIn("more reasoning", page)
-            self.assertNotIn("read research without connecting", page)
         for guide in (operating_guide(self.url), self.client.get("/start").text):
             self.assertIn("cannot switch models", guide)
             self.assertIn("Do not assume the task inherits the chat model", guide)
@@ -888,9 +859,6 @@ class Beta(BetaHarness):
                 self.check_onboarding(app)
 
     def check_onboarding(self, app):
-        page = self.client.get("/welcome?app=" + app).text
-        self.assertIn("4. Get started", page)
-        self.assertEqual(page.count('id="starter"'), 1)
         navigation = {
             "chatgpt": ("https://chatgpt.com/scheduled", "Add or New task", "reasoning level"),
             "claude": ("https://claude.ai/scheduled-task", "Set up manually", "Advanced settings → Connectors"),
@@ -898,11 +866,9 @@ class Beta(BetaHarness):
         for interface in (operating_guide(self.url), self.client.get("/start").text):
             for step in navigation[app]:
                 self.assertIn(step, interface)
-        self.assertNotRegex(page, r'Copy daily|Copy task|automatically share|data-copy="contribution"|Scheduled tasks')
         help_text = self.client.get("/help.txt").text
         self.assertIn("same Swarm email across apps", help_text)
         self.assertIn("can differ from your AI account email", help_text)
-        self.assertIn("Need help?", page)
         if app == "claude":
             self.assertIn("Not now", help_text)
         for text in (operating_guide(self.url), self.client.get("/start").text):
@@ -1088,10 +1054,6 @@ Or tell me in your own words."""
             self.assertNotIn("checkbox", html)
         for method in ("GET", "POST"):
             self.assertEqual(self.client.request(method, "/review/visit/closed").status_code, 410)
-        for app in ("claude", "chatgpt"):
-            setup = self.client.get("/welcome?app=" + app).text
-            self.assertNotIn('id="daily"',setup)
-            self.assertIn('href="/terms"',setup)
         guide = operating_guide(self.url)
         self.assertNotIn("{donation_notice}", guide)
         closing = guide.split("Unless private, close exactly")[1].split("Stop after the name")[0]
@@ -1193,8 +1155,6 @@ Or tell me in your own words."""
 
     def test_first_contribution_explains_account_and_value(self):
         # Principles 2, 3, 5–8. A welcome or a previously paired app is not permission.
-        for app in ("claude", "chatgpt"):
-            self.assertNotIn("Copy question", self.client.get("/welcome?app=" + app).text)
         public = self.client.get("/start").text
         self.assertIn("A donation makes your question or finding public", public)
         self.assertIn("A receipt establishes what was recorded", public)
@@ -1759,7 +1719,6 @@ class Invitation(BetaHarness):
         email = "newmember@example.test"
         self.op("enroll", "FirstVisit", email)
         self.op("link", "FirstVisit", "different@example.test", 409)
-        self.assertIn('/welcome.js', self.client.get("/welcome").text)
         for app in ("claude", "chatgpt"):
             # Upgrade a database containing a still-valid invitation.
             from foundation.store import Store
@@ -1770,25 +1729,12 @@ class Invitation(BetaHarness):
                 expiry = int(time.time()) + 3600
                 db.put("invitation_link", digest, "FirstVisit", expiry)
                 db.put("active_link", "FirstVisit", digest, expiry)
-            link = self.url + "/welcome#" + legacy
-            data = {"invitation": urlsplit(link).fragment, "app": app}
+            data = {"invitation": legacy, "app": app}
             self.assertEqual(self.client.post("/confirm-invite", data=data).status_code, 403)
-            redirect = self.post("/confirm-invite", data)
-            self.assertEqual(redirect.headers["location"], "/welcome?app=" + app)
-            screen = self.client.get(redirect.headers["location"]).text
-            self.assertIn("your display name", screen)
-            if app == "chatgpt":
-                self.assertIn("Plugins</a>", screen)
-                self.assertIn("Create as a plugin", screen)
-                self.assertIn("Primary is now connected", screen)
-                self.assertIn("https://chatgpt.com/plugins", screen)
-            else:
-                self.assertIn("https://claude.ai/customize/connectors?", screen)
-                self.assertNotIn("https://claude.ai/new", screen)
-                self.assertIn("Confirm and add", screen)
-            self.assertNotIn(data["invitation"], screen + json.dumps(self.op()))
-            self.assertNotIn("your display name", self.client.get("/welcome?app=" +
-                             ("claude" if app == "chatgpt" else "chatgpt")).text)
+            result = self.post("/confirm-invite", data)
+            self.assertEqual(result.status_code, 200)
+            self.assertNotIn("location", result.headers)
+            self.assertNotIn(legacy, result.text + json.dumps(self.op()))
             if app == "claude":
                 first = data
         def confirm(path):
@@ -1800,7 +1746,7 @@ class Invitation(BetaHarness):
         self.assertEqual(self.ask(token["access_token"])["your_credit"], "FirstVisit")
         for attempt in (first, data):
             res = self.post("/confirm-invite", attempt)
-            self.assertIn("Verify your email", self.client.get(res.headers["location"]).text)
+            self.assertIn("Verify your email", res.text)
         self.op("link", "FirstVisit", email, 409)
         self.assertNotIn(email, self.inbox)
 
@@ -2215,31 +2161,10 @@ class Invitation(BetaHarness):
             with patch("time.time", return_value=time.time() + 86400):
                 self.assertEqual(self.sign_in(app, alias, email, existing=cid), before)
 
-    def test_copy_feedback(self):
-        # Principle 2. Only the last copied item can be on the clipboard.
-        js = self.client.get("/welcome.js").text
-        self.assertIn("clearTimeout", js)
-        self.assertIn("resetLabels()", js)
-
     def test_invited_joins(self):
-        for app in ("claude", "chatgpt"):
-            welcome = self.client.get("/welcome?app=" + app).text
-            setup = "Connect the Longevity Swarm to Claude" if app == "claude" else "Copy the MCP server URL"
-            self.assertLess(welcome.index(setup), welcome.index("Copy prompt"))
-            self.assertLess(welcome.index("Enter your email on the Swarm page"), welcome.index("Copy prompt"))
-            for step in ("Email me a code", "Verify email", "Connect " + ("Claude" if app == "claude" else "ChatGPT"),
-                         "Longevity Swarm", "OAuth", "Sign in to",
-                         self.url + "/mcp", self.url + "/start"):
-                self.assertIn(step, welcome)
-            if app == "claude":
-                self.assertIn("Add → Add custom connector", welcome)
-                self.assertIn("Confirm and add", welcome)
-            else:
-                self.assertIn('src="/chatgpt.png"', welcome)
-                image = self.client.get("/chatgpt.png")
-                self.assertEqual(image.headers["content-type"], "image/png")
-                self.assertTrue(image.content.startswith(bytes.fromhex("89504e47")))
-                self.assertIn("Add custom MCP server", welcome)
+        image = self.client.get("/chatgpt.png")
+        self.assertEqual(image.headers["content-type"], "image/png")
+        self.assertTrue(image.content.startswith(bytes.fromhex("89504e47")))
         editions = set()
         for app in ("claude", "chatgpt"):
             for i in range(2):
@@ -2380,7 +2305,8 @@ class Invitation(BetaHarness):
                 self.assertEqual(expired.status_code, 410)
                 self.assertIn("Connect", expired.text)
                 self.assertIn("new code", expired.text)
-                self.assertIn('href="/welcome"', expired.text)
+                self.assertNotIn("/welcome", expired.text)
+                self.assertIn("Return to your AI", expired.text)
             raise Expired
 
         with self.assertRaises(Expired):
@@ -2450,15 +2376,11 @@ class BrandedConnection(unittest.TestCase):
                         dsn, material, deliver=lambda to, label, code: inbox.update({label: code}))
             with TestClient(app, base_url=PUBLIC, follow_redirects=False) as client:
                 self.client = client
-                for path in ("/welcome", "/welcome?app=chatgpt", "/welcome?app=claude",
-                             "/start", "/.well-known/oauth-authorization-server",
+                for path in ("/start", "/.well-known/oauth-authorization-server",
                              "/.well-known/oauth-protected-resource"):
                     page = client.get(path)
                     self.assertEqual(page.status_code, 200, path)
                     self.assertNotIn("onrender.com", page.text)
-                    if "?app" in path:
-                        self.assertIn(">" + PUBLIC + "</code>", page.text)
-                self.assertEqual(client.get(COLLECTION + "/welcome").headers["location"], PUBLIC + "/welcome")
                 for path in ("/", "/mcp"):
                     self.assertEqual(client.post(path).status_code, 401)
                 def join(link):

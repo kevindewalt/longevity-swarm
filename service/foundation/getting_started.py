@@ -1,4 +1,4 @@
-"""The setup tab and the inbox guide share the same starting point."""
+"""Shared invitation, in-chat setup guidance and connection email."""
 import os
 import smtplib
 import ssl
@@ -72,30 +72,26 @@ def starter(origin):
             "Have me open chatgpt.com/plugins in a separate browser tab with the same account, Add → Add custom MCP server. "
             f"Name: {TAB}. Give me the Server URL (replace /start with {server_path}), OAuth, "
             "then Create as a plugin if I accept the warning. "
-            f"Claude: give me a clickable link to {CLAUDE_SETUP} on the same site to review and add the connector. "
-            "Verify email and finish connecting on the Swarm page. Never ask for the code in chat. "
+            f"Claude: give me a clickable link to {CLAUDE_SETUP} on the /start site. Tell me to review and add the connector in Claude, then choose Connect if prompted. "
+            "For either app, have me enter my email and verification code on the Swarm page and finish connecting. Never ask for the code in chat. "
             "Tell me to return and say Done. "
             f"Follow {origin}{START_PATH}")
 
 
 def guide(app):
     label = APPS[app][0] if app in APPS else "your AI app"
-    prompt = starter(PUBLIC)
     intro = f"You’ve connected {label} to the Longevity Swarm."
-    resume = "If your AI helped you connect, return to that chat and say “Done”."
-    instruction = f"Otherwise, paste this prompt into a new chat in {label}. {MODEL_TIP}"
-    later = "Next time, you can ask your AI directly. Try “Use the Longevity Swarm. What’s an open question about aging?”"
+    resume = "Return to your chat and say “Done”."
+    later = "If your chat can’t see the Swarm yet, select it in a new chat and ask “Show me my Longevity Swarm choices.”"
     msg = EmailMessage()
     msg["Subject"] = "Getting started with the Longevity Swarm"
     msg.set_content("\n\n".join([
-        intro, resume, instruction, prompt, later,
+        intro, resume, later,
         f"Terms of Service  {PUBLIC}/terms",
     ]))
     msg.add_alternative(f"""<!doctype html><html lang="en"><body style="font:17px/1.5 system-ui,sans-serif;max-width:580px;margin:auto;padding:20px">
 <p>{intro}</p>
 <p>{resume}</p>
-<p>{instruction}</p>
-<p style="padding:14px;border-left:3px solid #158493;overflow-wrap:anywhere">{escape(prompt)}</p>
 <p>{later}</p>
 <p><a href="{PUBLIC}/terms">Terms of Service</a></p>
 </body></html>""", subtype="html")

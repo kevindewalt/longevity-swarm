@@ -23,7 +23,7 @@ class PrivateFeedback(BetaHarness):
         help_text = self.client.get("/help.txt").text
         self.assertIn("Refresh tools if shown", help_text)
         self.assertIn("If delivery is uncertain", help_text)
-        self.assertNotIn("Refresh tools", self.client.get("/welcome?app=chatgpt").text)
+        self.assertIn("Refresh tools if shown", self.client.get("/start").text)
         before = self.op()["edition"]
         expected = {}
         for app, token in tokens.items():

@@ -39,9 +39,9 @@ class QuestionSearch(BetaHarness):
         self.assertEqual(self.ask(token, "read_swarm", dict(guide="start"))["guide"], public)
         self.assertEqual(self.client.get(START_PATH).text, public)
         self.assertTrue(starter(self.url).endswith(self.url + START_PATH))
-        page = self.client.get("/research?id=" + qid).text
-        self.assertIn("Credited to Ash", page)
-        self.assertIn("No direct replies.", page)
+        record = self.client.get("/research?id=" + qid).json()["records"][0]
+        self.assertEqual(record["note"]["by"], "Ash")
+        self.assertEqual(record["replies"], {})
         for path in (START_PATH, "/start?rev=welcome1", "/start?rev=connect2", "/start?rev=connect1", "/start?rev=948eb16", "/start?rev=3ffc56a"):
             self.assertIn("operating_guide", self.ask(token, "read_swarm", dict(guide=self.url + path)))
         self.assertNotIn(question, self.ask(token)["operating_guide"])

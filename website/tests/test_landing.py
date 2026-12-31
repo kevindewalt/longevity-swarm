@@ -60,7 +60,6 @@ class Landing(unittest.TestCase):
         self.assertNotIn("#motion", motion)
         self.assertIn("prefers-reduced-motion", motion)
         self.assertIn("film-playing", motion)
-        self.assertIn('id="copy"',self.request("/participate")[2].decode())
         self.assertEqual(self.request("/film.vtt")[1].get_content_type(),"text/vtt")
         self.assertEqual(self.request("/candle.jpg")[1].get_content_type(),"image/jpeg")
         movie = service.BASE / "www" / "and-many-more.mp4"
@@ -108,7 +107,6 @@ class Landing(unittest.TestCase):
                          "/security", "/data-model", "https://github.com/kevindewalt/longevity-swarm"])
         self.assertNotIn("<a ", home.split('<section id="join"', 1)[1].split('</section>', 1)[0])
         self.assertIn("How the Swarm works", home)
-        self.assertIn(target, self.request("/participate")[2].decode())
         self.assertEqual(self.request("/protocol.txt")[1]["Location"],
                          "https://mcp.longevityswarm.com/swarm-protocol.txt")
         self.assertNotIn(target + "#privacy", home)
@@ -172,14 +170,13 @@ class Landing(unittest.TestCase):
             self.assertEqual((status,headers['Location'],body),(302,"https://mcp.longevityswarm.com/start",b""))
         page = self.request("/how-it-works")[2].decode()
         self.assertNotIn("GitHub", page.split("<footer", 1)[0])
-        self.assertIn("Connect ChatGPT or Claude", page)
+        self.assertNotIn("Connect ChatGPT or Claude", page)
         self.assertNotIn("Public posting currently requires", page)
 
-    def test_join_routes_to_the_swarm(self):
-        for path in ("/join", "/join/", "/join?next=elsewhere"):
-            status, headers, body = self.request(path, Host="longevityswarm.com")
-            self.assertEqual((status, headers["Location"], body),
-                             (302, "https://mcp.longevityswarm.com/welcome", b""))
+    def test_old_setup_links_return_to_home(self):
+        for path in ("/join", "/join/", "/join?next=elsewhere", "/participate", "/participate.html"):
+            status, headers, data = self.request(path)
+            self.assertEqual((status, headers.get("Location"), data), (302, "/", b""))
 
     def test_https_policy_for_public_domain(self):
         key = "Strict-Transport-Security"
