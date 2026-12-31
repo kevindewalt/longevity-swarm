@@ -1,60 +1,63 @@
-"""One reviewed retirement. Never delete research, credentials or evidence of consent."""
-import json
+"""Move obsolete operational rows to an encrypted, reversible archive. No account changes."""
+import hashlib
 
-from foundation import participation_stats, recovery
+from foundation import recovery
 from swarm.commons import key, require
 
-FLAG = "retired-reading-v1"
+FLAG = "archived-reading-v1"
 STALE = ("prior/seen", "prior/marker", "owner_letter")
+COLUMNS = "seq,kind,id,data,until_at"
+FILTER = "kind IN (?,?,?)"
 
 
-def purge(db):
-    for kind in STALE:
-        db.run("DELETE FROM private_beta WHERE kind=?", (kind,))
+def rows(db, archive=False):
+    table = "swarm_retired_v1" if archive else "private_beta"
+    return [(n, k, i, bytes(blob), until) for n, k, i, blob, until in db.run(
+        f"SELECT {COLUMNS} FROM {table} WHERE {FILTER} ORDER BY seq", STALE)]
 
 
-def unclaimed(db):
-    candidates = {name for name, value in db.all("disabled").items() if value is True
-                  and not db.get("census", participation_stats.account(db, name))}
-    # Check names wherever stored, including nested sign-in metadata and
-    # older credits. A false match leaves the reservation in place.
-    for kind in ("member", "mailbox", "invitation", "marker", "joined", "grant", "code",
-                 "ticket", "release", "draft", "visit", "seen", "browser", "active_link",
-                 "invitation_link", "selection", "challenge", "disconnect", "feedback",
-                 "receipt", "prior/receipt", "prior/release", "prior/public", "public",
-                 "prior/note", "note", "prior/context", "context"):
-        if not candidates:
-            break
-        for ident, blob in db.run("SELECT id,data FROM private_beta WHERE kind=?", (kind,)):
-            value = db.decode(kind.removeprefix("prior/"), ident, blob)
-            text = (ident + " " + json.dumps(value, ensure_ascii=False)).casefold()
-            candidates = {n for n in candidates if n.casefold() not in text}
-    return sorted(candidates)
+def restore_archive(db):
+    """Restore original ciphertext and row positions. Any collision aborts the transaction."""
+    db.run(f"INSERT INTO private_beta({COLUMNS}) SELECT {COLUMNS} FROM swarm_retired_v1 "
+           f"WHERE {FILTER}", STALE)
+    require(rows(db) == rows(db, True), "Archive restore mismatch")
+
+
+def archive(db):
+    original = rows(db)
+    db.run("CREATE TABLE IF NOT EXISTS swarm_retired_v1(seq BIGINT PRIMARY KEY, "
+           "kind TEXT NOT NULL, id TEXT NOT NULL, data BYTEA NOT NULL, until_at BIGINT, UNIQUE(kind,id))")
+    db.run(f"INSERT INTO swarm_retired_v1({COLUMNS}) SELECT {COLUMNS} FROM private_beta "
+           f"WHERE {FILTER}", STALE)
+    require(rows(db, True) == original, "Archive mismatch")
+    # The encrypted originals stay in this database. Prove that every row can
+    # be put back before committing the move. No access or research kinds.
+    db.run(f"DELETE FROM private_beta WHERE {FILTER}", STALE)
+    db.run("SAVEPOINT prove_restore")
+    restore_archive(db)
+    require(rows(db) == original, "Original rows changed")
+    db.run("ROLLBACK TO SAVEPOINT prove_restore")
+    db.run("RELEASE SAVEPOINT prove_restore")
+    require(not rows(db) and rows(db, True) == original, "Archive move mismatch")
 
 
 def review(db, request):
     if db.get("metrics_meta", FLAG):
-        return {"state": "complete"}
-    names = unclaimed(db)
-    counts = {k: db.run("SELECT count(*) FROM private_beta WHERE kind=?", (k,)).fetchone()[0]
-              for k in STALE}
+        return dict(state="complete", archived=len(rows(db, True)), remaining=len(rows(db)))
+    original = rows(db)
+    counts = {k: sum(row[1] == k for row in original) for k in STALE}
     invitations = {i: r for i, r in db.all("invitation").items() if r.get("test") is True}
-    protected = {r["client"] for k in ("grant", "ticket", "code") for r in db.all(k).values()}
-    installed = {i for i, in db.run("SELECT id FROM private_beta WHERE kind='client' AND until_at IS NULL")}
-    counts.update(reservations=len(names), retained_blocks=len(db.all("disabled")) - len(names),
-                  app_registrations_without_grants_or_exchanges=len(installed - protected),
-                  legacy_invitations=len(invitations))
-    digest = key([db.head()["edition"], counts, names, invitations])
+    counts.update(legacy_invitations=len(invitations))
+    digest = key([FLAG, db.head()["edition"], counts, invitations,
+                  [hashlib.sha256(r[3]).hexdigest() for r in original]])
     if request is None:
-        return dict(state="preview", counts=counts, digest=digest, reservations=names)
-    require(request["digest"] == digest, "Review cleanup again")
+        return dict(state="preview", counts=counts, digest=digest)
+    require(request["digest"] == digest, "Review archive again")
     recovery.verify_checkpoint(db.store.journal, request["checkpoint"])
     db.verify_head()
-    for name in names:
-        db.drop("disabled", name)
+    archive(db)
     for ident, row in invitations.items():
         del row["test"]
         db.put("invitation", ident, dict(row, owner_only=True))
-    purge(db)
     db.put("metrics_meta", FLAG, True)
-    return dict(state="complete", counts=counts)
+    return dict(state="complete", counts=counts, archived=len(rows(db, True)))

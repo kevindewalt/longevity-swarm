@@ -193,7 +193,8 @@ class Recovery(unittest.TestCase):
         with self.host.tx() as db:
             recent = recovery.checkpoint(db, before)
             preview = retirement.review(db, None)
-            self.assertEqual(preview["counts"]["reservations"], 1)
+            self.assertEqual(preview["counts"]["prior/seen"], 1)
+            original = retirement.rows(db)
             self.assertTrue(db.all("prior/seen"))
         with self.assertRaisesRegex(Exception, "independent checkpoint"):
             recovery.verify_checkpoint(old, recent)
@@ -201,13 +202,32 @@ class Recovery(unittest.TestCase):
             retirement.review(db, dict(checkpoint=recent, digest=preview["digest"]))
             self.assertEqual(db.get("grant", "Allowed/claude"), {"client":"old"})
             self.assertFalse(db.all("prior/seen"))
+            self.assertEqual(retirement.rows(db, True), original)
+            self.assertEqual(retirement.review(db, None), dict(state="complete", archived=1, remaining=0))
             self.assertEqual(db.get("marker", "Allowed")["edition"], self.ed)
         recovery.verify_checkpoint(self.log, recent)
         with self.restore().tx() as db:
-            self.assertEqual(db.all("disabled"), {"Author":True, "Keep":"coded-email", "Nested":True})
+            self.assertEqual(db.all("disabled"), {"Retired":True, "Author":True, "Keep":"coded-email", "Nested":True})
             self.assertEqual(db.get("invitation", "Allowed"), {"owner_only":True})
             self.assertEqual(db.get("feedback", "private")["message"], "after backup")
-            self.assertEqual(retirement.review(db, None), {"state":"complete"})
+            self.assertEqual(retirement.review(db, None)["state"], "complete")
+
+    def test_archive_failure_rolls_back(self):
+        from foundation import retirement
+        from unittest.mock import patch
+        with self.host.tx() as db:
+            db.put("owner_letter", "old", {"status":"done"})
+            original = retirement.rows(db)
+        with patch.object(retirement, "restore_archive", return_value=None):
+            with self.assertRaisesRegex(Exception, "Original rows changed"):
+                with self.host.tx() as db:
+                    retirement.archive(db)
+        with self.host.tx() as db:
+            self.assertEqual(retirement.rows(db), original)
+            retirement.archive(db)
+        with self.host.tx() as db:
+            retirement.restore_archive(db)
+            self.assertEqual(retirement.rows(db), original)
 
     def test_public_release_recovery(self):
         # Principle 9. Restore the publication and terms evidence together, never access.

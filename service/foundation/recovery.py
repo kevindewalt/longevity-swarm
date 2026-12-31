@@ -66,9 +66,9 @@ def replay(db, changes):
             if kind == "context":
                 db.put("meta", "index", "rebuild-after-recovery")
         else:
-            if kind == "metrics_meta" and ident == "retired-reading-v1" and value is True:
+            if kind == "metrics_meta" and ident == "archived-reading-v1" and value is True:
                 from foundation import retirement
-                retirement.purge(db)
+                retirement.archive(db)
             if kind == "marker":
                 # Physical sequence numbers differ after replay. Rebuild from the logical prefix.
                 value.pop("seq", None)

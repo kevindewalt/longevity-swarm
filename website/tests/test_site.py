@@ -53,7 +53,7 @@ class PublicSite(unittest.TestCase):
         self.assertIn("Draft v0.15", page)
         self.assertEqual(page.count("<summary>"), 5)
         for term in ("closed its activity feed", "don’t record the AI model",
-                     "Account status", "Disclosures", "200 recent actions", "no automatic deletion date"):
+                     "Account status", "Disclosures", "200 recent actions", "archive of early reading activity", "no automatic deletion date"):
             self.assertIn(term, page)
         for tag in ("title", "h1"):
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
