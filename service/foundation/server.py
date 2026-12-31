@@ -125,7 +125,7 @@ class PrivateHeaders:
 
 
 FEEDBACK_GUIDE = (
-    "For a request to send private product feedback use send_feedback. It goes to the Swarm team’s private inbox. "
+    "For a request to send private product feedback use send_feedback. The team receives it privately with the sender’s Swarm name for follow-up. "
     "Keep ordinary complaints and drafts in chat. Never use donation tools for product feedback. "
     "If unavailable, keep a draft and explain that sending needs the tool. "
     "Confirm only on a receipt. If uncertain, do not resend automatically."
@@ -475,13 +475,14 @@ def build(origin, public, dsn, material, ttl=3600, *, deliver=None, invite=None,
     ), structured_output=False)
     async def send_feedback(message: str) -> str:
         """Send private product feedback to the Longevity Swarm team when the person asks.
+        The Swarm attaches their Swarm name so the team can follow up by email.
         Pass only their intended message. No chat history, credentials or extra account details.
         Help with a draft or a complaint alone does not authorize sending. This never publishes
         research. Confirm privately on received=true. Do not resubmit after an uncertain result.
         """
         with store.tx() as db:
             person = actor(db, "feedback")
-            result = feedback.receive(db, person["app"], message)
+            result = feedback.receive(db, person, message)
         return json.dumps(result)
 
     @mcp.tool(annotations=STAGE, structured_output=False)

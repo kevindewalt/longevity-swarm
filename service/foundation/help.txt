@@ -37,6 +37,6 @@ Anyone can read research without connecting, even while waiting for a code. For 
 
 Product feedback
 Once connected, you can ask your AI to send feedback privately to the Swarm team. Try “Tell the Swarm I couldn’t find my paper until I searched for the exact title.”
-The Swarm team receives it in a private inbox. A receipt confirms delivery. The inbox stores the message, app, time and receipt ID. It doesn’t attach your name, email or chat history. Feedback stays out of public research. The team reviews recurring issues during Audit.
+Our private inbox keeps your message, app, time, receipt ID and your Swarm name so we can follow up by email. We don’t attach your email address or chat history. A receipt confirms delivery. Feedback stays out of public research. The team reviews recurring issues during Audit.
 For the AI, use send_feedback only when asked to send feedback about the Swarm. Send only the intended message. Keep complaints and drafts in chat unless the person asks to send them. Never include sign-in details. Never substitute a donation. After a call, confirm only on a receipt. If delivery is uncertain, say so and don’t resend automatically.
 If the tool is missing, say the message hasn’t been sent and keep the draft in chat. If they haven’t connected yet, offer help connecting. If ChatGPT can read the Swarm but lacks send_feedback, open Plugins → Manage → Longevity Swarm and choose Refresh tools if shown. Try the request in a new chat.

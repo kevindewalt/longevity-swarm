@@ -282,7 +282,7 @@ class Drill(unittest.TestCase):
         from foundation import feedback
         with self.host.tx() as db:
             before = metrics.read_facts(db, self.t)
-            feedback_id = feedback.receive(db, "claude", "Private recovery example")["feedback_id"]
+            feedback_id = feedback.receive(db, dict(app="claude", member="Cedar"), "Private recovery example")["feedback_id"]
             self.assertEqual(before, metrics.read_facts(db, self.t))
         self.assertNotIn(b"Private recovery example", self.journal.read_bytes())
         origin, original, material = self.args
@@ -303,6 +303,7 @@ class Drill(unittest.TestCase):
         with restored.tx() as db:
             self.assertEqual(db.all("public"), {self.result["id"]: self.result["note"]})
             self.assertEqual(db.get("feedback", feedback_id)["message"], "Private recovery example")
+            self.assertEqual(db.get("feedback", feedback_id)["swarm_name"], "Cedar")
 
         def fetch(url, timeout):
             return httpx.Response(

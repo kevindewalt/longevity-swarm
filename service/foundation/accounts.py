@@ -146,8 +146,8 @@ def report(db, actor):
                  "Use read_swarm guide mine and follow next for full posts. Follow sharing_history.next "
                  "for older receipts. Do not infer schedules from last reads. Never disconnect on an inquiry.",
         limits="The Swarm stores your sign-in email for contact and login. It does not save search terms "
-               "in its database. Feedback and troubleshooting events include the app but no Swarm name, "
-               "so we cannot reliably attribute them to you. This report excludes credentials, private draft "
+               "in its database. We keep new private feedback with your Swarm name so we can follow up "
+               "by email. Troubleshooting logs omit your name. This report excludes feedback messages, credentials, private draft "
                "text, backups, separate mailing lists and your AI provider’s records."
     )
 

@@ -51,7 +51,12 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.11", page)
+        self.assertIn("Draft v0.12", page)
+        for tag in ("title", "h1"):
+            self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
+        self.assertIn("Swarm name in a private inbox", page)
+        self.assertIn("we can look up your sign-in email", page)
+        self.assertNotIn("without your Swarm name", page)
         self.assertIn('<time datetime="2026-12-31">December 31, 2026</time>', page)
         self.assertEqual(page.count("<h2"), 6)
         intro = page.split('<nav aria-label="Security questions">', 1)[0]

@@ -105,6 +105,7 @@ class AccountTools(BetaHarness):
                 report = self.ask(token, "read_swarm", dict(guide="account"))
                 self.assertEqual(report["email"], "kev*****@exa*****.test")
                 self.assertEqual(report["swarm_name"],owner)
+                self.assertIn("your Swarm name so we can follow up", report["limits"])
                 self.assertEqual(len(report["pending_reviews"]),1)
                 self.assertEqual(report["credited_contributions"],1)
                 self.assertEqual(report["sharing_history"]["decisions"][0]["record"],post["id"])

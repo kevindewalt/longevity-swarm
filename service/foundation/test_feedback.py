@@ -3,6 +3,7 @@ import io
 import json
 import zipfile
 
+from foundation.store import Store
 from foundation.test_beta import BetaHarness
 
 
@@ -12,6 +13,12 @@ class PrivateFeedback(BetaHarness):
         for app in ("chatgpt", "claude"):
             self.client.cookies.clear()
             tokens[app] = self.login(app, "Birch" + app)[1]["access_token"]
+        store = Store(self.url, self.dsn, self.material)
+        legacy = dict(app="claude", message="Earlier message", at=1000)
+        with store.tx() as db:
+            db.put("feedback", "old", legacy)
+            for app in tokens:
+                db.put("mailbox", "Birch" + app, app + "@example.test")
         public = self.client.get("/data.json").content
         help_text = self.client.get("/help.txt").text
         self.assertIn("Refresh tools if shown", help_text)
@@ -37,11 +44,19 @@ class PrivateFeedback(BetaHarness):
         self.assertEqual(self.op("feedback", "Birchclaude", status=409), {})
         self.restart()
         records = self.op("feedback")["feedback"]
+        self.assertEqual(records.pop("old"), legacy)
         self.assertEqual(records.keys(), expected.keys())
         for ident, row in records.items():
-            self.assertEqual(set(row), {"message", "app", "at"})
+            self.assertEqual(set(row), {"message", "app", "at", "swarm_name"})
             self.assertEqual((row["app"], row["message"]), expected[ident])
             self.assertIsInstance(row["at"], int)
+            self.assertEqual(row["swarm_name"], "Birch" + row["app"])
+            with store.tx() as db:
+                self.assertEqual(db.get("mailbox", row["swarm_name"]), row["app"] + "@example.test")
+        records["old"] = legacy
+        for guide in (help_text, self.client.get("/start").text):
+            self.assertIn("your Swarm name so we can follow up", guide)
+            self.assertNotIn("doesn’t attach your name", guide)
         for token in tokens.values():
             self.ask(token, "read_swarm", {"guide": "feedback"}, error=True)
             self.assertNotIn("SwarmInboxCanary", json.dumps(self.ask(token, "check_receipt")))

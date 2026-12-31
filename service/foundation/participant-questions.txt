@@ -286,4 +286,4 @@ Yes. In this chat, say “Send the Swarm team feedback” and tell your connecte
 
 Where does my feedback go?
 
-The team gets your message in a private Swarm inbox. It stays out of the public research. Your AI can confirm when the inbox receives it. The receipt means it arrived. It doesn’t tell you whether someone has read it yet.
+We keep your message in a private Swarm inbox with your Swarm name so we can follow up by email. We don’t publish feedback. A receipt confirms delivery. It doesn’t tell you whether someone has read it yet.
