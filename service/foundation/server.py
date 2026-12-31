@@ -426,7 +426,7 @@ def build(origin, public, dsn, material, ttl=3600, *, deliver=None, invite=None,
                                        answer_guidance=continuity.TERMS_HELP), ensure_ascii=False)
             return json.dumps(dict(operating_guide=operating_guide(origin)), ensure_ascii=False)
         if any(guide == base + path for base in (origin, store.origin)
-               for path in (START_PATH, WELCOME_START, PREVIOUS_START, FIRST_CONNECT_START, EARLIER_START, LEGACY_START)):
+               for path in ("/start", START_PATH, WELCOME_START, PREVIOUS_START, FIRST_CONNECT_START, EARLIER_START, LEGACY_START)):
             guide = "connected"
         require(guide in ("daily public", "daily", "connected", "library", "all", "mine", "changes", "discussion", "questions", "findings", "summaries", "donations", "archive")
                 or guide.startswith(("more ", "id ", "find ", "findings ", "summaries ", "donations ", "within ", "disputes ", "replies ")), "Wrong collection. Stop.")

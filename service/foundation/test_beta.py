@@ -652,7 +652,7 @@ class Beta(BetaHarness):
 
         sender = "Longevity Swarm <hello@mail.longevityswarm.com>"
         inbox = "reader@example.test"
-        url = invitations.BETA + "/start"
+        url = invitations.BETA + "/start?rev=fdca114"
         from foundation.getting_started import starter
         prompt = starter(invitations.BETA)
         self.assertTrue(prompt.endswith(url))
@@ -708,7 +708,7 @@ class Beta(BetaHarness):
         self.assertTrue(response.headers["content-type"].startswith("text/plain"))
         self.assertFalse(response.cookies)
         text = response.text
-        self.assertTrue(starter(self.url).endswith(self.url + "/start"))
+        self.assertTrue(starter(self.url).endswith(self.url + "/start?rev=fdca114"))
         self.assertIn("replace /start with /mcp", starter(self.url))
         for alias in ("/start?rev=welcome1", "/start?rev=connect2", "/start?rev=connect1", "/start?rev=948eb16", LEGACY_START, "/desktop.txt", "/start?code=ignored"):
             self.assertEqual(self.client.get(alias).text, text)

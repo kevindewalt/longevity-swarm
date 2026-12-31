@@ -9,7 +9,8 @@ from urllib.parse import quote, urlencode
 
 from foundation.domains import PUBLIC, endpoint
 
-START_PATH = "/start"
+# The shared revision refreshes cached AI web reads. All links serve the current guide.
+START_PATH = "/start?rev=fdca114"
 # Preserve earlier invitation URLs in connected conversations too.
 WELCOME_START = "/start?rev=welcome1"
 PREVIOUS_START = "/start?rev=connect2"

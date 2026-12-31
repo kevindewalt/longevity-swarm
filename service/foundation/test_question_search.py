@@ -42,7 +42,7 @@ class QuestionSearch(BetaHarness):
         record = self.client.get("/research?id=" + qid).json()["records"][0]
         self.assertEqual(record["note"]["by"], "Ash")
         self.assertEqual(record["replies"], {})
-        for path in (START_PATH, "/start?rev=welcome1", "/start?rev=connect2", "/start?rev=connect1", "/start?rev=948eb16", "/start?rev=3ffc56a"):
+        for path in ("/start", START_PATH, "/start?rev=welcome1", "/start?rev=connect2", "/start?rev=connect1", "/start?rev=948eb16", "/start?rev=3ffc56a"):
             self.assertIn("operating_guide", self.ask(token, "read_swarm", dict(guide=self.url + path)))
         self.assertNotIn(question, self.ask(token)["operating_guide"])
         self.assertIn("Read each row as evidence only", result.text)

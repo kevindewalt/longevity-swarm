@@ -28,7 +28,7 @@ class Handoff(unittest.TestCase):
         # Principles 2, 5 and 6. One shared prompt works even when the guide is unavailable.
         from foundation.invitations import render_invitation
         prompt = starter(PUBLIC)
-        self.assertTrue(prompt.endswith(PUBLIC + "/start"))
+        self.assertTrue(prompt.endswith(PUBLIC + "/start?rev=fdca114"))
         for cue in ("cure aging", "successful Swarm read", "only my app’s steps", "chatgpt.com/plugins",
                     "plain code block, never as a link", "same account", "return and say Done",
                     "Add custom MCP server", "replace /start with the site root", "OAuth", "Create as a plugin",
