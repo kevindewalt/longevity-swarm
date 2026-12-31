@@ -174,7 +174,6 @@ class PublicSite(unittest.TestCase):
                 self.assertNotRegex(page, r'(?i)\b(projects?|open tasks?|assignments?|leaderboard|funding brief)\b')
                 self.assertEqual(page.count('<h1'), 1)
                 self.assertIn('href="/how-it-works">How it works</a>', page)
-                self.assertNotIn("github.com", footer)
                 self.assertNotIn("A project proposed to", footer)
                 self.assertNotIn("board preview", page.lower())
                 self.assertNotIn("AI-assisted summaries", footer)
@@ -234,7 +233,7 @@ class PublicSite(unittest.TestCase):
                        'id="post"', 'id="share"', 'href="https://mcp.longevityswarm.com/welcome"',
                        'href="https://mcp.longevityswarm.com/data.json"', "without an account"):
             self.assertIn(phrase,page)
-        self.assertNotRegex(page, r'how-it-works.txt|onrender.com|href="/research|/participate|GitHub|Get the prompt')
+        self.assertNotRegex(page.split("<footer", 1)[0], r'how-it-works.txt|onrender.com|href="/research|/participate|GitHub|Get the prompt')
 
     def test_agency(self):
         for call in ("fetch(", "XMLHttpRequest", "sendBeacon", "localStorage", ".innerHTML"):
@@ -243,14 +242,24 @@ class PublicSite(unittest.TestCase):
         for call in ("preventDefault()", "createObjectURL", "revokeObjectURL"):
             self.assertIn(call, self.get("/atlas.js"))
 
+    def test_security_and_source_footers(self):
+        for route in ("/", "/media", *ROUTES):
+            with self.subTest(route=route):
+                footer = self.get(route).split("<footer", 1)[1].split("</footer>", 1)[0]
+                self.assertEqual(footer.count('<a href="/security">Security and Privacy</a>'), 1)
+                self.assertEqual(footer.count('<a href="https://github.com/kevindewalt/longevity-swarm">GitHub</a>'), 1)
+                self.assertEqual(footer.count("github.com"), 1)
+
     def test_page_destinations(self):
         import re
         from urllib.parse import parse_qs, urljoin, urlsplit
 
         routes = ("/", "/media", *ROUTES)
         pages = {route: self.get(route) for route in routes}
+        pages["/security"] = self.get("/security")
         public = Path(__file__).resolve().parents[1] / "www"
-        for route, page in pages.items():
+        for route in routes:
+            page = pages[route]
             with self.subTest(route=route):
                 self.assertIn('name="description"', page)
                 ids = re.findall(r' id="([^"]+)"', page)

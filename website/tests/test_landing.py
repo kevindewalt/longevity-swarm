@@ -104,7 +104,8 @@ class Landing(unittest.TestCase):
         self.assertIn(target + '">Terms of Service', footer)
         self.assertNotIn("mcp.longevityswarm.com/research",footer)
         # Principles 2 and 6. Keep the explanation inline and the signup focused.
-        self.assertEqual(re.findall(r'href="([^"]+)"', footer), ["https://lifespan.io/", "/media", target])
+        self.assertEqual(re.findall(r'href="([^"]+)"', footer), ["https://lifespan.io/", "/media", target,
+                         "/security", "https://github.com/kevindewalt/longevity-swarm"])
         self.assertNotIn("<a ", home.split('<section id="join"', 1)[1].split('</section>', 1)[0])
         self.assertIn("How the Swarm works", home)
         self.assertIn(target, self.request("/participate")[2].decode())
@@ -170,7 +171,7 @@ class Landing(unittest.TestCase):
             status, headers, body = self.request(path)
             self.assertEqual((status,headers['Location'],body),(302,"https://mcp.longevityswarm.com/start",b""))
         page = self.request("/how-it-works")[2].decode()
-        self.assertNotIn("GitHub", page)
+        self.assertNotIn("GitHub", page.split("<footer", 1)[0])
         self.assertIn("Connect ChatGPT or Claude", page)
         self.assertNotIn("Public posting currently requires", page)
 
