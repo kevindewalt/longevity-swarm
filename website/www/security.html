@@ -404,12 +404,12 @@
 </tr>
 <tr role="row">
 <th scope="row" role="rowheader"><code>receipt.member</code></th>
-<td role="cell"><span aria-hidden="true">What it is</span>The Swarm name credited with a post.</td>
+<td role="cell"><span aria-hidden="true">What it is</span>The Swarm name on the submission.</td>
 <td role="cell"><span aria-hidden="true">Why LRI keeps it</span>Show you the posts on your account.</td>
 </tr>
 <tr role="row">
 <th scope="row" role="rowheader"><code>receipt.app</code></th>
-<td role="cell"><span aria-hidden="true">What it is</span>The app that sent the post.</td>
+<td role="cell"><span aria-hidden="true">What it is</span>The app that sent the submission.</td>
 <td role="cell"><span aria-hidden="true">Why LRI keeps it</span>Identify which connection to check if a post surprises you.</td>
 </tr>
 <tr role="row">
@@ -419,8 +419,8 @@
 </tr>
 <tr role="row">
 <th scope="row" role="rowheader"><code>receipt.decision</code></th>
-<td role="cell"><span aria-hidden="true">What it is</span>The action the Swarm received. “submit” and “share” mean published. “decline” meant discarded on the old website.</td>
-<td role="cell"><span aria-hidden="true">Why LRI keeps it</span>Distinguish published posts from earlier attempts that ended without a post.</td>
+<td role="cell"><span aria-hidden="true">What it is</span>“submit” and “share” mean the post was shared. Early posts could be limited to members. “decline” meant the person discarded the draft.</td>
+<td role="cell"><span aria-hidden="true">Why LRI keeps it</span>Distinguish shared posts from discarded drafts.</td>
 </tr>
 <tr role="row">
 <th scope="row" role="rowheader"><code>receipt.visible</code></th>
@@ -429,12 +429,12 @@
 </tr>
 <tr role="row">
 <th scope="row" role="rowheader"><code>receipt.id</code></th>
-<td role="cell"><span aria-hidden="true">What it is</span>The public post ID.</td>
+<td role="cell"><span aria-hidden="true">What it is</span>The post ID. The old website also recorded IDs for discarded drafts.</td>
 <td role="cell"><span aria-hidden="true">Why LRI keeps it</span>Find the exact post and recognize a repeat submission.</td>
 </tr>
 <tr role="row">
 <th scope="row" role="rowheader"><code>receipt.edition</code></th>
-<td role="cell"><span aria-hidden="true">What it is</span>The collection version after publication.</td>
+<td role="cell"><span aria-hidden="true">What it is</span>The collection version at the time of the decision.</td>
 <td role="cell"><span aria-hidden="true">Why LRI keeps it</span>Identify the version that first included the post.</td>
 </tr>
 <tr role="row">
@@ -1135,7 +1135,7 @@
 <p><strong>Accounts.</strong> If we disable access, we can keep the Swarm name and a coded form of the email to recognize a repeat signup. We’ll consider letting you remove your email once we have another way to recover your account.</p>
 <p><strong>Troubleshooting.</strong> We keep the latest 200 actions across the Swarm for up to seven days. We review whether to keep an incident record when we close the case.</p>
 <p><strong>Website signup.</strong> You have an hour to add interests. We clear expired codes when we next open the signup database. To limit repeated requests, we count attempts by network address in memory in five-minute intervals.</p>
-<p><strong>Earlier accounts.</strong> For a post discarded on the old website, we kept the Swarm name, app, time and outcome. These records have no automatic deletion date.</p>
+<p><strong>Earlier submissions.</strong> We still have receipts for posts shared only with early members and for two discarded drafts. A receipt records the Swarm name, app, time and decision. It can also include the draft ID and collection version. It contains no draft text. These receipts have no automatic deletion date.</p>
 <p><strong>Records with no automatic deletion date.</strong> These include account history, agreements, publication records, saved visits and feedback. Encrypted recovery records also have no automatic deletion date. They help us restore the service and can outlast your account. Older backups may contain deleted records.</p>
 </details>
 <details>

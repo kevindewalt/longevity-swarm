@@ -53,6 +53,8 @@ class PublicSite(unittest.TestCase):
         self.assertIn("Draft v0.20", page)
         self.assertNotIn("An encrypted archive also holds", page)
         self.assertIn("Older backups may contain deleted records", page)
+        self.assertIn("posts shared only with early members", page)
+        self.assertIn("draft ID and collection version", page)
         records = page.split('<h2 id="account-data">')[1]
         self.assertEqual(records.count("<summary"), 15)
         for removed in ("GitHub pilot", "Research history", "test mailing"):
