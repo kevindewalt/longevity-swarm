@@ -51,8 +51,8 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.8", page)
-        self.assertIn('<time datetime="2026-12-30">December 30, 2026</time>', page)
+        self.assertIn("Draft v0.9", page)
+        self.assertIn('<time datetime="2026-12-31">December 31, 2026</time>', page)
         self.assertEqual(page.count("<h2"), 6)
         intro = page.split('<nav aria-label="Security questions">', 1)[0]
         self.assertIn("</h1>\n<h2>In summary</h2>\n<ol>", intro)
@@ -76,7 +76,8 @@ class PublicSite(unittest.TestCase):
         questions = re.findall(r'<h2 id="([a-z-]+)">([^<]+[?])</h2>', page)
         self.assertEqual(len(questions), 5)
         self.assertEqual(len(dict(questions)), 5)
-        self.assertEqual(re.findall(r'<a href="#([a-z-]+)">([^<]+)</a>', page), questions)
+        nav = page.split('<nav aria-label="Security questions">')[1].split('</nav>')[0]
+        self.assertEqual(re.findall(r'<a href="#([a-z-]+)">([^<]+)</a>', nav), questions)
         self.assertIn("Show me everything the Swarm knows about my account", page)
         self.assertIn("Disconnect every AI application from my Swarm account", page)
         self.assertIn("Review before sharing is the default", page)
@@ -84,11 +85,20 @@ class PublicSite(unittest.TestCase):
         self.assertIn("<dt>Research and report</dt>", page)
         self.assertIn("<dt>Share automatically</dt>", page)
         self.assertIn("consider letting you remove your email", page)
-        prompt = page.split("<blockquote>")[1].split("</blockquote>")[0]
-        for url in ("github.com/kevindewalt/longevity-swarm", "mcp.longevityswarm.com/data.json",
-                    "longevityswarm.com/security", "mcp.longevityswarm.com/start"):
-            self.assertIn("https://" + url, prompt)
-        self.assertIn("what you couldn’t verify", prompt)
+        # The personal comparison comes first. Checking sources is optional.
+        self.assertIn('href="#starter-prompt"', intro)
+        self.assertEqual(page.count('id="starter-prompt"'), 1)
+        self.assertEqual(page.count("<blockquote>"), 1)
+        prompt = page.split('id="starter-prompt"')[1].split("<blockquote>")[1].split("</blockquote>")[0]
+        self.assertNotIn("<", prompt)
+        self.assertEqual(re.findall(r"https://[a-z./]+[a-z]", prompt), [
+            "https://longevityswarm.com/security", "https://mcp.longevityswarm.com/questions.txt"])
+        steps = ["Ask one short question", "Wait for my answer", "Don’t use memories",
+                 "which poses more risk", "Say if you can’t tell", "one precaution",
+                 "without changing settings", "Offer to check", "Only if I say yes",
+                 "raw GitHub source", "what you couldn’t verify", "Don’t request browser access"]
+        positions = [prompt.index(step) for step in steps]
+        self.assertEqual(positions, sorted(positions))
         self.assertNotRegex(page, r"(?i)<(script|form|iframe)\b")
         for obsolete in ("The review window lasts", "Last version read.", "as the operator.",
                          "Public record", "Your AI provider may keep your chat.",
