@@ -50,7 +50,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.16", page)
+        self.assertIn("Draft v0.17", page)
         records = page.split('<h2 id="account-data">')[1]
         self.assertEqual(records.count("<summary>"), 2)
         for removed in ("GitHub pilot", "Research history", "test mailing"):
@@ -76,7 +76,7 @@ class PublicSite(unittest.TestCase):
                 self.assertNotRegex(data, r"(?i)email|feedback|sign-in")
             else:
                 for field in ("Sign-in email", "permissions", "Feedback message", "Saved visit",
-                              "collection version", "Security incident records", "Terms accepted and sharing decisions"):
+                              "collection version", "Security incident records", "Terms you accepted", "Posts published under your Swarm name"):
                     self.assertIn(field, data)
         for tag in ("title", "h1"):
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
@@ -153,7 +153,7 @@ class PublicSite(unittest.TestCase):
         positions = [prompt.index(step) for step in steps]
         self.assertEqual(positions, sorted(positions))
         self.assertNotRegex(page, r"(?i)<(script|form|iframe)\b")
-        for obsolete in ("The review window lasts", "Last version read.", "as the operator.",
+        for obsolete in ("browser review", "private preview", "sharing decisions", "The review window lasts", "Last version read.", "as the operator.",
                          "Public record", "Your AI provider may keep your chat.",
                          "A post could tell everyone.", "It doesn’t assess the accuracy"):
             self.assertNotIn(obsolete, page)

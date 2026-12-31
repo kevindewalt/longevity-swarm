@@ -1,4 +1,4 @@
-"""Keep interpretation in the reader's app. Draft review and direct submission are separate actions."""
+"""Keep interpretation in the reader's app."""
 
 import secrets
 
@@ -10,22 +10,19 @@ AUDIENCE = "All Longevity Swarm members and the host"
 
 
 def request_review(db, actor, kind, item):
+    require(kind == "visit", "Unknown action")
     review = secrets.token_hex(20)
     member, app = actor["member"], actor["app"]
     for ident, row in db.all(kind).items():
         if row["member"] == member and row["app"] == app:
-            if row["edition"] == item["edition"] and kind == "visit":
+            if row["edition"] == item["edition"]:
                 return db.store.public_origin + "/review/" + kind + "/" + ident
-            if kind == "draft":
-                db.drop(kind, ident)
     expires = now() + 1200
     data = dict(
         item,
         member=member,
         app=app,
         grant=actor["client"],
-        audience=participation.AUDIENCE if kind == "draft" else AUDIENCE,
-        notice=participation.DIGEST if kind == "draft" else None,
         destination=db.store.public_origin,
         expires=expires,
         nonce=secrets.token_hex(16),
@@ -303,24 +300,6 @@ def compact(db, note):
     return note
 
 
-def preview(db, actor, edition, text, parents, source_id, where, ties, source_url):
-    state = selected(db, parents, source_id)
-    note = prepare(
-        state, actor["member"], text, parents, source_id, where, ties, source_url
-    )
-    note = compact(db, note)
-    i = key(note)
-    available(db, i)
-    seen = current(db, actor, state, edition, note)
-    item = {"note": note, "id": i, "edition": edition}
-    return dict(
-        item,
-        audience=participation.AUDIENCE,
-        status="Private pending review. Only the author can share.",
-        review=request_review(db, actor, "draft", dict(item, seq=seen.get("seq"), context=seen.get("context"))),
-    )
-
-
 def submit(db, actor, edition, text, parents, source_id, where, ties, source_url="", *, report_new=False):
     """Inside the authenticated transaction. A retry never appends twice."""
     # Installed clients can cache the original tool list. Only the explicit
@@ -383,56 +362,16 @@ def record(db, actor, state, edition, note, report_new):
 def decide(db, kind, ident, row, choice):
     member = row["member"]
     state = db.head()
-    if choice == "remember":
-        require(
-            row["edition"] == state["edition"],
-            "The record changed. Check the new edition before confirming.",
-        )
-    if kind == "visit":
-        require(choice == "remember", "Unknown action")
-        db.put(
-            "marker", member, {"edition": row["edition"], "count": state["count"],
-             "seq": db.run("SELECT max(seq) FROM private_beta WHERE kind='note'").fetchone()[0]}
-        )
-        message = "Visit saved across your apps."
-    else:
-        require(choice in ("share", "decline"), "Unknown action")
-        visible = choice == "share"
-        publication = {}
-        if visible:
-            note = row["note"]
-            require(
-                row["id"] == key(note)
-                and note["by"] == member
-                and row["audience"] == participation.AUDIENCE
-                and row.get("notice") == participation.DIGEST
-                and row["destination"] == db.store.public_origin,
-                "Review changed",
-            )
-            unchanged(db, state, row, note)
-            require(not db.get("note", row["id"]), "Already shared")
-            db.put("note", row["id"], note)
-            event = participation.accept(db, member, row["app"], "share")
-            publication = participation.publish(db, note, dict(row, terms=event))
-        state = db.head()
-        db.put(
-            "receipt",
-            ident,
-            {
-                "member": member,
-                "app": row["app"],
-                **({"id": row["id"], "edition": state["edition"]} if visible else {}),
-                "decision": choice,
-                **publication,
-                "visible": visible,
-                "at": now(),
-            },
-        )
-        message = (
-            "Shared with the Longevity Swarm."
-            if visible
-            else "Draft discarded. Nothing shared."
-        )
+    require(kind == "visit" and choice == "remember", "Unknown action")
+    require(
+        row["edition"] == state["edition"],
+        "The record changed. Check the new edition before confirming.",
+    )
+    db.put(
+        "marker", member, {"edition": row["edition"], "count": state["count"],
+         "seq": db.run("SELECT max(seq) FROM private_beta WHERE kind='note'").fetchone()[0]}
+    )
+    message = "Visit saved across your apps."
     db.drop(kind, ident)
     db.log(choice, row["app"], state["edition"])
     return message

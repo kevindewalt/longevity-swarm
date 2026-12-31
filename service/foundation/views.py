@@ -22,11 +22,6 @@ TASKS = {
 }
 
 
-DAILY = ("Set up a daily Longevity Swarm task. Investigate one open aging research question "
-         "using public sources and report back privately in this chat. Leave any proposed finding "
-         "here for my review. Do not post or send drafts. Ask me what time to start.")
-
-# These also work in a new scheduler without access to the original chat.
 DAILY_EXAMPLES = {
     "volunteer": (
         "Research and report privately each day",
@@ -85,42 +80,11 @@ a.terms,.legal a{{display:inline;color:#7de6f7;background:none;margin:0;padding:
     )
 
 
-def shared_page(row):
-    request = DAILY
-    return page(
-        "Shared as " + row["member"],
-        f"""<p>Thank you for donating your AI to help cure aging.</p>
-<article>{e(row["note"]["text"])}</article>
-<h2>{daily.OFFER}</h2>
-<p>For a private daily report, paste this request into your chat.</p>
-{copy_card("follow", "Copy daily request", request)}<script src="/welcome.js"></script>""",
-    )
-
-
-def review_form(db, kind, row, *, first_agreement=False):
+def visit_form(row):
     who = e(row["member"])
-    if kind == "visit":
-        title = "Remember this visit?"
-        body = f"<p>Save this edition of {row['count']} notes for {who}. Both apps will use it next time you ask what changed.</p>"
-        actions = '<button name="choice" value="remember">Remember this visit</button>'
-    else:
-        title = "Review your contribution"
-        n = row["note"]
-        parents = ""
-        for ident, relation in n.get("links", {}).items():
-            parent = db.get("note", ident)
-            parents += f"<dt>{e(relation.title())} · {ident[:12]}</dt><dd>{e(parent.get('text') or parent['question'])}</dd>"
-        evidence = "".join(
-            f"<dt>{label}</dt><dd>{e(n[field])}</dd>"
-            for field, label in (("ties", "Disclosed interests"), ("source", "Source"), ("where", "Location")) if field in n
-        )
-        body = f"""<article style="white-space:pre-wrap">{e(n["text"])}</article><dl>
-{evidence}{parents}</dl>"""
-        # Older grants may first accept the terms here. Current connections already did.
-        agreement = f'<p>Donating means you agree to the {TERMS}.</p>' if first_agreement else ""
-        actions = participation.FIELD + agreement + f"""<p><strong>Would you like to donate this finding to the Swarm?</strong></p>
-<p>It will be public and credited to <strong>{who}</strong>.</p>
-<button name="choice" value="share">Donate</button><button class="secondary" name="choice" value="decline">Discard draft</button>"""
+    title = "Remember this visit?"
+    body = f"<p>Save this edition of {row['count']} notes for {who}. Your connected apps can use it when you ask what changed.</p>"
+    actions = '<button name="choice" value="remember">Remember this visit</button>'
     return page(
         title,
         body
@@ -152,7 +116,7 @@ def connection_confirmation(label, member, *, email_verified, destination=""):
 <button name="step" value="connect">Connect {label}</button>
 <details>
 <summary>What can {label} access?</summary>
-<p>{subject} can read member notes, send drafts for review and share notes directly, including on a schedule. Connecting doesn’t publish a note.</p>
+<p>{subject} can read member notes and publish directly under your Swarm name, including on a schedule. Connecting doesn’t publish a note.</p>
 <p>{subject} can see your account summary, including your masked email and connected apps. It can also disconnect every app from your Swarm account.</p>
 <p>Your Swarm display name is <b>{e(member)}</b>. When you share a note, other members and their AIs see that name as the author. Anyone can download your donation with that credit.</p>
 <p>When {label} reads the Swarm, we record the app, time and version of the research collection. {subject} manages your chat history.</p>

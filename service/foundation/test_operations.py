@@ -40,7 +40,7 @@ class Parallel(unittest.TestCase):
             self.assertEqual(kb.submit(db,self.b,*self.args(self.x)),right)
             self.assertEqual(len(db.all('receipt')), 2)
 
-    def test_legacy_question_retry_and_decline(self):
+    def test_legacy_question_retry_and_no_draft(self):
         from unittest.mock import patch
         with self.store.tx() as db:
             with patch.object(kb, "compact", lambda _, n: n):
@@ -49,32 +49,16 @@ class Parallel(unittest.TestCase):
             self.assertEqual(again["id"], original["id"])
             self.assertEqual(len(db.all("receipt")), 1)
             kb.read(db, self.a)
-            draft = kb.preview(db, self.a, db.head()["edition"], "private", [], "", "", "Not provided", "")
-            name, row = next(iter(db.all("draft").items()))
-            kb.decide(db, "draft", name, row, "decline")
-            self.assertNotIn("id", db.get("receipt", name))
-            self.assertNotIn("edition", db.get("receipt", name))
+            with self.assertRaises(ValueError):
+                kb.request_review(db, self.a, "draft", db.head())
             self.assertFalse(db.all("draft"))
-
-    def test_browser(self):
-        with self.store.tx() as db:
-            draft = kb.preview(db,self.a,*self.args(self.p),'')
-            kb.submit(db,self.b,*self.args(self.x))
-            name,row = next(iter(db.all('draft').items()))
-            kb.decide(db,'draft',name,row,'share')
-            self.assertEqual(draft['note'],db.get('note',draft['id']))
 
     def test_same_source_and_new_parent(self):
         with self.store.tx() as db:
-            kb.preview(db,self.a,*self.args(self.x),'')
             result = kb.submit(db,self.b,*self.args(self.y,'corrects'))
             for i in (self.x,self.y,result['id']):
                 with self.assertRaisesRegex(ValueError,'new edition'):
                     kb.submit(db,self.a,*self.args(i))
-            name,row = next(iter(db.all('draft').items()))
-            with self.assertRaises(ValueError):
-                kb.decide(db,'draft',name,row,'share')
-            kb.decide(db,'draft',name,row,'decline')
 
     def test_no_shortcuts(self):
         with self.store.tx() as db:

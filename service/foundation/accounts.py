@@ -126,28 +126,27 @@ def report(db, actor):
     reads = [dict(app=app_name(row["app"]), edition=row.get("edition"),
                   private_task=row.get("private_run", False))
              for _, row in owned(db, "seen", member)]
-    reviews = [dict(app=app_name(row["app"]), kind=kind, expires=when(row["expires"]))
-               for kind in ("draft", "visit") for _, row in owned(db, kind, member)]
+    reviews = [dict(app=app_name(row["app"]), kind="visit", expires=when(row["expires"]))
+               for _, row in owned(db, "visit", member)]
     count = db.run("SELECT count(*) FROM swarm_terms t JOIN private_beta n ON t.seq=n.seq "
                    "WHERE n.kind='note' AND t.term=?", (search.tag(db, "author:" + member),)).fetchone()[0]
     return dict(
         swarm_name=member, email=masked_email(db.get("mailbox", member)),
         connections=list(connections(db, actor)),
-        permissions="Connected apps can read, send feedback and drafts, and request disconnection. "
+        permissions="Connected apps can read, send feedback, and request disconnection. "
                     "Direct publishing requires current terms. The AI app manages schedules.",
         account_history=activity(db, member), agreements=agreements,
         credited_contributions=count, sharing_history=history(db, member, 2**63-1),
         pending_reviews=reviews, last_reads=reads,
         signed_in_browsers=sum(1 for _ in owned(db, "browser", member)),
         pending_sign_ins=sum(1 for _ in owned(db, "challenge", member)),
-        guidance="Answer in chat. Keep the email masked in code formatting. Describe pending drafts without "
-                 "their contents. Show apps and permissions, saved activity, contributions and agreements. "
+        guidance="Answer in chat. Keep the email masked in code formatting. Show apps and permissions, saved activity, contributions and agreements. "
                  "Use read_swarm guide mine and follow next for full posts. Follow sharing_history.next "
-                 "for older receipts. Do not infer schedules from last reads. Never disconnect on an inquiry.",
+                 "for older receipts. Describe submit and share as published, decline as discarded in the old browser form. Never infer human approval. Do not infer schedules from last reads. Never disconnect on an inquiry.",
         limits="The Swarm stores your sign-in email for contact and login. It does not save search terms "
                "in its database. We keep new private feedback with your Swarm name so we can follow up "
-               "by email. Troubleshooting logs omit your name. This report excludes feedback messages, credentials, private draft "
-               "text, backups, separate mailing lists and your AI provider’s records."
+               "by email. Troubleshooting logs omit your name. This report excludes feedback messages, credentials, "
+               "backups, separate mailing lists and your AI provider’s records."
     )
 
 
@@ -171,7 +170,7 @@ def disconnect_request(db, actor, confirmation):
     return dict(disconnected=False, connections_changed=confirmation is not None,
                 swarm_name=member, apps=list(connections(db, actor)), confirmation=token,
                 guidance="List every affected app, including this one. If the list changed explain that "
-                         "nothing was disconnected. Pending sign-ins and private reviews will close. "
+                         "nothing was disconnected. Pending sign-ins and links to save visits will stop working. "
                          "Your account and posts stay. Scheduled tasks may keep running in the apps. "
                          "Ask once: Disconnect all these apps? Wait for a clear yes to this list. "
                          "Keep confirmation out of chat. If declined, stop.")

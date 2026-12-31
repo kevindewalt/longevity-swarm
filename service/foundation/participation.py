@@ -1,4 +1,4 @@
-"""Existing Connect and Share actions carry a versioned notice. Refresh never creates consent."""
+"""Connect actions carry a versioned notice. Refresh never creates consent."""
 from pathlib import Path
 from hashlib import sha256
 
@@ -6,13 +6,14 @@ from swarm.commons import key, require
 from foundation.auth import now
 
 TERMS = Path(__file__).with_name("terms.html").read_text(encoding="utf-8")
-VERSION = "1.1"
+VERSION = "1.2"
 DIGEST = sha256(TERMS.encode()).hexdigest()
-# The citation clarification changes neither the public license nor authority to share.
-# Preserve the actual version 1 event, never record agreement by inference. Pin both
+# Removing browser drafts changes neither the license nor authority to publish.
+# Preserve the actual version 1 event, never record agreement by inference. Pin all
 # texts so this exception cannot silently apply to another revision.
 V1 = "916ab4d80dd7d70e56bb5921b0216e126792cf5c156d70d96292d17bd8e94c72"
 CLARIFICATION = "663ef45ce6f4592f72d9d6bdc11779054e63075e31dad1a48853aeba1582468a"
+CHAT_REVIEW = "c79c69b6228a73334c1eb4f589ee3bea1637659eda58dcda290313caf092054e"
 FIELD = f'<input type="hidden" name="terms" value="{DIGEST}">'
 AUDIENCE = "Public, including anyone who downloads the data"
 RECONNECT = ("Reading is still available. Before donating, open the existing Swarm connection "
@@ -36,7 +37,7 @@ def accepted_event(db, actor):
     accepted = (event.get("version"), event.get("digest"))
     if accepted == (VERSION, DIGEST):
         return event
-    if (VERSION, DIGEST) == ("1.1", CLARIFICATION) and accepted == ("1", V1):
+    if (VERSION, DIGEST) == ("1.2", CHAT_REVIEW) and accepted in {("1", V1), ("1.1", CLARIFICATION)}:
         return event
     return None
 

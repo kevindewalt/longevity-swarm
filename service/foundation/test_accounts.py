@@ -97,21 +97,21 @@ class AccountTools(BetaHarness):
                 outsider = self.login(first, "Other" + owner, existing=a)[1]["access_token"]
                 store = Store(self.url, self.dsn, self.material)
                 with store.tx() as db:
-                    db.put("mailbox",owner,"kevin@example.test")
+                    db.put("mailbox",owner,"avery@example.test")
                     db.put("draft",owner,dict(member=owner,app=first,expires=4000000000,
                                                 note=dict(text="Unsent text"), nonce="SecretNonce"))
                     db.put("mailbox","Other"+owner,"other@private.test")
                 before = self.client.get("/data.json").content
                 report = self.ask(token, "read_swarm", dict(guide="account"))
-                self.assertEqual(report["email"], "kev*****@exa*****.test")
+                self.assertEqual(report["email"], "ave*****@exa*****.test")
                 self.assertEqual(report["swarm_name"],owner)
                 self.assertIn("your Swarm name so we can follow up", report["limits"])
-                self.assertEqual(len(report["pending_reviews"]),1)
+                self.assertEqual(report["pending_reviews"], [])
                 self.assertEqual(report["credited_contributions"],1)
                 self.assertEqual(report["sharing_history"]["decisions"][0]["record"],post["id"])
                 self.assertEqual(len(report["agreements"]), 2)
                 self.assertEqual({x["app"] for x in report["connections"]},{"ChatGPT","Claude"})
-                for private in ("kevin@", "example.test", "Unsent text", "SecretNonce",
+                for private in ("avery@", "example.test", "Unsent text", "SecretNonce",
                                 "Feedback should stay separate", "private.test", "Other"+owner,
                                 token, other, a, b, start["confirmation"]):
                     self.assertNotIn(private, json.dumps(report))
@@ -143,12 +143,12 @@ class AccountTools(BetaHarness):
                 self.assertEqual(self.ask(outsider)["your_credit"],"Other"+owner)
                 self.assertEqual(self.client.get("/data.json").content,before)
                 with store.tx() as db:
-                    self.assertEqual(db.get("mailbox",owner),"kevin@example.test")
+                    self.assertEqual(db.get("mailbox",owner),"avery@example.test")
                     self.assertEqual(db.receipts(owner)[0]["id"],post["id"])
                     self.assertIsNone(db.get("disconnect",owner+"/"+first))
 
     def test_masking(self):
-        for email, masked in (("kevin@example.com","kev*****@exa*****.com"),
+        for email, masked in (("avery@example.com","ave*****@exa*****.com"),
                               ("a@b.io","*****@*****.io"), ("ab@ab.xyz","*****@*****.xyz"),
                               ("abc@abc.co.uk","a*****@abc*****.uk"), (None,None)):
             self.assertEqual(accounts.masked_email(email),masked)

@@ -97,8 +97,7 @@ class Companies(BetaHarness):
                 edition=state["edition"],
                 text="Willowphone measured speech timing.\nTwo devices disagreed.",
             )
-            draft = self.ask(a, "preview_note", root)
-            self.decide(draft["review"], "decline")
+            self.ask(a, "preview_note", root, error=True)
             self.assertNotIn(
                 root["text"], str(self.client.get("/data.json").json()["notes"])
             )
