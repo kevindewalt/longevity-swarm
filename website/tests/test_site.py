@@ -215,6 +215,10 @@ ticket.verified_browser ties url watermark.tip where""".split())
                          ["Risk", "How LRI reduces it", "What you can do"])
         rows = re.findall(r'<tr[^>]*>(.*?)</tr>', table.split("</thead>")[1], re.S)
         self.assertEqual(len(rows), 10)
+        data_use, = [row for row in rows if ">Unclear data use</th>" in row]
+        safeguards = data_use.split("</td>", 1)[0]
+        self.assertIn('<a href="https://github.com/kevindewalt/longevity-swarm">our code</a>', safeguards)
+        self.assertIn('<a href="https://longevityswarm.com/data-model">Swarm Data Model</a>', safeguards)
         self.assertNotIn("questions.txt", table)
         for row in rows:
             self.assertEqual(row.count('<th scope="row"'), 1)
