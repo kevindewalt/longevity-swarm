@@ -153,7 +153,6 @@ def sources(notes):
         ),
         "distinct_normalized_urls": len(normalized),
         "distinct_domains": len({v[0] for v in resolved.values()}),
-        "source_occurrences": len(note_sources),
         "repeated_url_occurrences": len(note_sources) - len(urls),
         "catalog_match_pct": pct(
             sum(bool(w) for _, _, w, _ in resolved.values()), len(urls)

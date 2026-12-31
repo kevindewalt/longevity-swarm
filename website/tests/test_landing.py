@@ -108,7 +108,8 @@ class Landing(unittest.TestCase):
         self.assertNotIn("<a ", home.split('<section id="join"', 1)[1].split('</section>', 1)[0])
         self.assertIn("How the Swarm works", home)
         self.assertIn(target, self.request("/participate")[2].decode())
-        self.assertIn(target, self.request("/protocol.txt")[2].decode())
+        self.assertEqual(self.request("/protocol.txt")[1]["Location"],
+                         "https://mcp.longevityswarm.com/swarm-protocol.txt")
         self.assertNotIn(target + "#privacy", home)
 
     def test_press_kit(self):
@@ -206,6 +207,16 @@ class Landing(unittest.TestCase):
                 self.assertEqual(self.request(url, {"receipt":receipt, "roles":["researcher"]}, Origin=origin)[0],200)
             with closing(landing.database(self.directory)) as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM requests WHERE roles='researcher'").fetchone()[0],2)
+
+    def test_expired_edit_code_clears_without_changing_interests(self):
+        import landing, time
+        from contextlib import closing
+        with tempfile.TemporaryDirectory() as directory:
+            with closing(landing.database(Path(directory))) as db, db:
+                db.execute("INSERT INTO requests VALUES('test@example.invalid',?,'company','old')",
+                           (int(time.time())-3601,))
+            with closing(landing.database(Path(directory))) as db:
+                self.assertEqual(db.execute("SELECT roles,receipt FROM requests").fetchone(), ("company", None))
 
     def test_interest_is_private_and_optional(self):
         url = "/api/early-access"

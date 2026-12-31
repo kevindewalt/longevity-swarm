@@ -57,6 +57,7 @@
   "foundation/recovery.py",
   "foundation/reference.py",
   "foundation/rescue.py",
+  "foundation/retirement.py",
   "foundation/search.py",
   "foundation/server.py",
   "foundation/store.py",

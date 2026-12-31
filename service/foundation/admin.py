@@ -13,7 +13,7 @@ from connector.review import sign
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["integrity", "metrics", "feedback", "status", "pair", "enroll", "link", "invite", "disable"])
+    p.add_argument("action", choices=["checkpoint", "retire", "integrity", "metrics", "feedback", "status", "pair", "enroll", "link", "invite", "disable"])
     p.add_argument("member", nargs="?")
     p.add_argument("code", nargs="?")
     args = p.parse_args()
@@ -35,6 +35,28 @@ def main():
         r.raise_for_status()
         return r.json()
 
+    if args.action == "checkpoint":
+        if not args.member:
+            p.error("Supply a local checkpoint path")
+        path = Path(args.member)
+        saved = json.loads(path.read_text()) if path.exists() else None
+        current = call("checkpoint", ref=saved)
+        import tempfile
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w") as f:
+            json.dump(current, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(f.name, path)
+        print(json.dumps(current))
+        return
+    if args.action == "retire":
+        ref = None
+        if args.member or args.code:
+            if not (args.member and args.code):
+                p.error("Supply both saved checkpoint path and reviewed digest")
+            ref = dict(checkpoint=json.loads(Path(args.member).read_text()), digest=args.code)
+        print(json.dumps(call("retire", ref=ref)))
+        return
     if args.action == "feedback":
         # Raw participant text is data, never terminal commands or reviewer instructions.
         print(json.dumps(call("feedback"), ensure_ascii=True))

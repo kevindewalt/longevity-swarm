@@ -17,7 +17,7 @@ class QuestionSearch(BetaHarness):
         item = self.ask(token, "submit_question",
                         dict(edition=self.ask(token)["edition"], question=question))
         qid = item["id"]
-        self.assertFalse(item["note"]["links"])
+        self.assertNotIn("links", item["note"])
         self.assertNotIn(question, old)
         unrelated = self.ask(token, "submit_question",
                             dict(edition=self.ask(token)["edition"],

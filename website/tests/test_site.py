@@ -10,12 +10,11 @@ from urllib.request import urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import service
-import records
 import json
 import html
 import re
 
-ROUTES = ("/participate", "/research", "/how-it-works", "/about", *("/research/"+i for i in records.roots(records.load())))
+ROUTES = ("/participate", "/how-it-works", "/about")
 
 
 class PublicSite(unittest.TestCase):
@@ -51,7 +50,11 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.14", page)
+        self.assertIn("Draft v0.15", page)
+        self.assertEqual(page.count("<summary>"), 5)
+        for term in ("closed its activity feed", "don’t record the AI model",
+                     "Account status", "Disclosures", "200 recent actions", "no automatic deletion date"):
+            self.assertIn(term, page)
         for tag in ("title", "h1"):
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
         self.assertIn("Swarm name in a private inbox", page)
@@ -235,18 +238,10 @@ class PublicSite(unittest.TestCase):
 
     def test_agency(self):
         for call in ("fetch(", "XMLHttpRequest", "sendBeacon", "localStorage", ".innerHTML"):
-            for client in ("/atlas.js", "/evidence.js"):
+            for client in ("/atlas.js", "/beta.js"):
                 self.assertNotIn(call, self.get(client))
         for call in ("preventDefault()", "createObjectURL", "revokeObjectURL"):
             self.assertIn(call, self.get("/atlas.js"))
-
-    def test_bookmarks(self):
-        for old in ("projects","activity","tasks","hearing","compare","funding"):
-            page=self.get("/research")
-            for slug in (old,old+"/",old+("/index.html" if old in ("hearing","compare","funding") else ".html")):
-                self.assertEqual(self.get("/"+slug+"?view=b"),page)
-        for old,key in records.BOOKMARKS.items():
-            self.assertEqual(self.get("/research/"+old),self.get("/research/"+key))
 
     def test_page_destinations(self):
         import re
@@ -295,34 +290,6 @@ class PublicSite(unittest.TestCase):
             self.assertEqual(int.from_bytes(image[16:20], "big"), 1200)
             self.assertEqual(int.from_bytes(image[20:24], "big"), 630)
 
-    def test_submission_links(self):
-        self.assertIn('src="/contributions.js"', self.get("/research"))
-        self.assertIn('https://github.com/example-org/research-pilot/pull/',self.get("/contributions.js"))
-        self.assertNotIn('github.com', self.get("/"))
-
-    def test_recurring_work(self):
-        guide = self.get("/start.txt")  # Archived pilot only
-        protocol = self.get("/protocol.txt")
-
-        def check(text, posting):
-            opening, later = text.split("Then WAIT", 1)
-            self.assertNotRegex(opening.lower(), r"daily|recurring|schedule")
-            self.assertIn("OPTIONAL RECURRING WORK", later)
-            recurring = later.split("OPTIONAL RECURRING WORK", 1)[1]
-            for phrase in ("After a useful answer", "Skip if declined", "Codex or Claude",
-                           "last successful snapshot", "only explicit links", "without claiming novelty",
-                           "agreed time or usage budget", "private draft", "fresh approval of the exact draft",
-                           "Confirm before scheduling", "reusable manual prompt", "confirmation from the scheduler"):
-                self.assertIn(phrase, recurring)
-            self.assertIn("Never run this posting protocol unattended", posting)
-
-        check(guide, protocol)
-        for missing in ("only explicit links", "fresh approval of the exact draft", "Confirm before scheduling"):
-            with self.subTest(missing=missing), self.assertRaises(AssertionError):
-                check(guide.replace(missing, ""), protocol)
-        with self.assertRaises(AssertionError):
-            check(guide, protocol.replace("Never run this posting protocol unattended", ""))
-
     def test_invitation(self):
         for path in ("/participate", "/participate/"):
             page = self.get(path)
@@ -333,145 +300,17 @@ class PublicSite(unittest.TestCase):
             self.assertIn("Already connected? Copy this prompt and paste it into ChatGPT or Claude", page)
             self.assertNotIn("aria-pressed=", page.split('class="invitation"')[1].split('</section>')[0])
             self.assertNotIn("/protocol.txt", page)
-        with urlopen("http://127.0.0.1:%d/start.txt" % self.server.server_port) as response:
-            self.assertEqual(response.headers.get_content_type(), "text/plain")
-            first = response.read().decode()
-        self.assertIn("Archived GitHub pilot",first)
-        opening = first.split("Then WAIT", 1)[0]
-        intro = opening[opening.index("What would you like to accomplish?"):].strip()
-        self.assertLessEqual(len(intro.split()), 55)
-        self.assertEqual([line for line in intro.splitlines() if line], [
-            "What would you like to accomplish?",
-            "1. Help solve aging. No science background needed.",
-            "2. Explore a scientific question.",
-            "3. Advance my company’s work.",
-            "4. Check the science behind an investment.",
-            "5. Decide where to give.",
-            "Choose one or more, or tell me in your own words.",
-        ])
-        for choice in range(1, 6):
-            self.assertIn(f"\n{choice}. ", first.split("AFTER THEY ANSWER", 1)[1])
-        self.assertIn("Treat “I want to help” as 1", first)
-        self.assertIn("combine related goals", first)
-        self.assertIn("Never start authentication", first)
-        self.assertIn("Do not send personal goals", first)
-        self.assertIn("/research.json", first)
-        self.assertIn("/protocol.txt", first)
-        protocol = self.get("/protocol.txt")
-        self.assertLess(protocol.index("Then WAIT"), protocol.index("SUPERVISED CONTRIBUTION"))
-        self.assertIn('href="https://mcp.longevityswarm.com/welcome"', self.get("/participate"))
-        self.assertIn("Codex or Claude Code", protocol)
-        self.assertIn('{"reason":"other"}', protocol)
-        self.assertNotIn('{"reason":"abandoned"}', protocol)
-        self.assertNotIn("GitHub CLI", protocol)
-        for old in ("gh auth", "gh api", "gh pr", "push to", "fork of", "own gh"):
-            self.assertNotIn(old, protocol)
-        self.assertIn("Sign in once", protocol)
-        self.assertNotIn("Before you submit", self.get("/"))
-        self.assertIn('"approved":true,"record"', protocol)
-        self.assertIn("person.id", protocol)
-        self.assertEqual(protocol.count("/api/v1/auth/device/start"), 1)
-        self.assertNotIn("hearing", intro.lower())
-        self.assertIn("POST /api/v1/leases/claim", protocol)
-        self.assertNotIn("/leases/next", protocol)
-        self.assertIn("POST /api/v1/questions", protocol)
-        self.assertIn("30 minutes", protocol)
-        self.assertIn("LRI Research Commons Beta", protocol)
-        self.assertIn("Before any public action", protocol)
 
-    def test_question_handoff(self):
-        protocol = self.get("/protocol.txt")
-        self.assertIn("match question_id", protocol)
-        self.assertIn("research your question now or leave it open", protocol)
-        self.assertIn("use the same verified session", protocol)
-        self.assertIn("Never reserve work based on question approval alone", protocol)
-        self.assertIn("Never review your own findings", protocol)
-        self.assertIn("GitHub", protocol)
-        self.assertIn("show the full draft, sources", protocol)
-        self.assertIn("explicit approval of this exact draft", protocol)
-        self.assertIn("public draft", protocol)
-        for content in (protocol, self.get("/beta.js")):
-            self.assertNotIn("proposer cannot claim", content)
-
-    def test_research_pages(self):
-        notes=json.loads(self.get("/notes.json"))
-        self.assertEqual(notes,records.bundle(records.load()))
-        for k,n in notes["notes"].items():
-            self.assertEqual(records.key(n),k)
-            self.assertLessEqual(n.get("links",{}).keys(),notes["notes"].keys())
-        for topic in json.loads(self.get("/research.json"))["topics"].values():
-            path="/research/"+topic["id"]
-            page=self.get(path)
-            self.assertEqual(page,self.get(path+"/"))
-            self.assertIn(path,self.get("/research"))
-            self.assertIn(html.escape(topic["question"]),page)
-            self.assertNotIn("<!--",page)
-            for field in ("write","draft","save","cancel","open","download","copy"):
-                self.assertIn('id="'+field+'"',page)
-            for source in topic["sources"]:
-                self.assertIn('href="'+html.escape(source["url"])+'"',page)
-                self.assertIn(html.escape(source["location"]),page)
-
-    def test_question_without_company(self):
-        question={"question":"What did the participants report?"}
-        i=records.key(question)
-        notes={i:question}
-        with patch.object(records,"load",return_value=notes):
-            for page in (self.get("/research"),self.get("/research/"+i)):
-                self.assertIn(question["question"],page)
-                self.assertNotRegex(page,r"Cyclarity|Revel|Follow-up|Tissue aging|sources checked")
-            self.assertIn("No notes yet",self.get("/research/"+i))
-            self.assertEqual(self.get("/research").count('class="question-row"'),1)
-            n={"text":"A different reading", "links":{i:"challenges"}}
-            notes[records.key(n)]=n
-            self.assertIn("different interpretations",self.get("/research"))
-            self.assertIn("A different reading",self.get("/research/"+i))
-
-    def test_research_editions(self):
-        home=self.get("/participate")
-        self.assertIn("Help solve <em>aging.</em>",home)
-        self.assertNotIn('class="question-row"',home)
-        self.assertNotIn('href="/research"',home)
-        self.assertNotIn('href="/activity"',home)
-        self.assertNotIn("TASK-",self.get("/research"))
-
-
-class AvailableTasks(unittest.TestCase):
-    def test_public_task_list(self):
-        with tempfile.TemporaryDirectory() as folder:
-            db = Path(folder) / "test.sqlite"
-            with sqlite3.connect(db) as conn:
-                conn.executescript("""
-                    CREATE TABLE tasks (id,kind,title,scope,subject,slots,synthetic,base_state,available_at);
-                    CREATE TABLE implementer_entries (id,kind,round_task,body,why,subject);
-                    CREATE TABLE leases (id,task,state);
-                    CREATE TABLE lease_reservations (task,state,expires_at);
-                    CREATE TABLE prs (pr,lease,state);
-                    INSERT INTO tasks VALUES
-                      ('TASK-1','lead-research','Ordinary','scope',NULL,1,0,'open','2020-01-01'),
-                      ('TASK-2','finding-review','Review','scope','FND-1',3,1,'open','2020-01-01'),
-                      ('TASK-3','lead-research','Question','scope','ASK-1#question',2,1,'open','2020-01-01');
-                    INSERT INTO implementer_entries VALUES
-                      ('ASK-1','question','TASK-3','Strength'||char(10,10)||'Does it help?', 'Assess a grant','general');
-                    INSERT INTO leases VALUES ('LSE-1','TASK-1','fulfilled');
-                    INSERT INTO prs VALUES (1,'LSE-1','open');
-                """)
-                conn.commit()
-                with patch.object(service, "DB", db):
-                    task, = service.queue()
-                    self.assertEqual((task["id"],task["title"],task["scope"],task["why"]),
-                                     ("TASK-3","Strength","Does it help?","Assess a grant"))
-                    conn.executescript("""
-                        UPDATE tasks SET available_at=datetime('now') WHERE id='TASK-3';
-                        UPDATE prs SET state='closed';
-                    """)
-                    self.assertEqual([r["id"] for r in service.queue()], ["TASK-1","TASK-3"])
-                    conn.executescript("UPDATE tasks SET available_at=datetime('now','+1 hour') WHERE id='TASK-3';")
-                    self.assertEqual([r["id"] for r in service.queue()], ["TASK-1"])
-                    conn.executescript("UPDATE leases SET state='active';")
-                    self.assertEqual(service.queue(), [])
-                    conn.executescript("""
-                        UPDATE leases SET state='released';
-                        INSERT INTO lease_reservations VALUES ('TASK-1','pending',datetime('now','+1 hour'));
-                    """)
-                    self.assertEqual(service.queue(), [])
+    def test_retired_pilot(self):
+        from urllib.error import HTTPError
+        for path in ("/api/activity", "/api/tasks", "/api/v1/me", "/notes.json", "/research.json"):
+            with self.assertRaises(HTTPError) as denied:
+                self.get(path)
+            self.assertEqual(denied.exception.code, 410)
+        for path in ("/research", "/research/old", "/activity"):
+            self.assertEqual(self.get(path), self.get("/"))
+        self.assertEqual(json.loads(self.get("/healthz")), {"status":"ready"})
+        with patch.object(service, "ready", return_value=False):
+            with self.assertRaises(HTTPError) as down:
+                self.get("/healthz")
+            self.assertEqual(down.exception.code, 503)

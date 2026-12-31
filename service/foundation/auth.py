@@ -99,7 +99,7 @@ class Access:
                 db.put(
                     "client",
                     client_info.client_id,
-                    client_info.model_dump(mode="json"),
+                    client_info.model_dump(mode="json", exclude_none=True),
                     now() + 3600,
                 )
                 return
@@ -220,7 +220,7 @@ class Access:
             if not x or x["client"] != client.client_id:
                 raise TokenError(error="invalid_grant")
             db.drop("code", i)
-            db.put("client", client.client_id, client.model_dump(mode="json"))
+            db.put("client", client.client_id, client.model_dump(mode="json", exclude_none=True))
             token = self.issue(db, client, x)
             from foundation.participation_stats import observe
             observe(db, x["member"], now(), "connected")

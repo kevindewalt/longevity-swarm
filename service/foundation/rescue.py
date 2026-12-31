@@ -34,7 +34,7 @@ def contain(journal):
     integrity.hold_path(journal).touch(mode=0o600, exist_ok=True)
 
 
-def recover(origin, target, material, journal, expected, original):
+def recover(origin, target, material, journal, expected, original, checkpoint=None):
     require(target and target != original, "Use a separate recovery database")
     if isinstance(target, Path):
         require(
@@ -54,6 +54,9 @@ def recover(origin, target, material, journal, expected, original):
         "Use an isolated copy of the journal",
     )
     require(integrity.held(journal), "Contain the copy first")
+    if checkpoint is not None:
+        from foundation.recovery import verify_checkpoint
+        verify_checkpoint(journal, checkpoint)
     store = Store(
         origin,
         target,
@@ -90,6 +93,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["probe", "hold", "restore-copy"])
     parser.add_argument("--expected")
+    parser.add_argument("--checkpoint", type=Path)
     args = parser.parse_args()
     if args.action == "probe":
         try:
@@ -121,6 +125,7 @@ def main():
         copy,
         args.expected,
         os.environ["BETA_DATABASE_URL"],
+        json.loads(args.checkpoint.read_text()) if args.checkpoint else None,
     )
     print(json.dumps(result))
     if result["issues"]:

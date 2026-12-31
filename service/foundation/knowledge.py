@@ -145,7 +145,7 @@ def read(db, actor, view="connected"):
             "Find shows recent matches, plus up to twelve related_summaries from the starting collection by text or paper title. "
             "They can recur on later pages. Count IDs once. These summaries have no special authority. "
             "Read reading_context for each result. Follow use via id for a replacement. Carry any caution and notice with the result. "
-            "For interests check ties and read disclosure by ID. Missing information cannot establish an absence of conflicts. "
+            "Identify whose interests are disclosed in ties or in a disclosure by ID. Missing information cannot establish an absence of conflicts. "
             "A version may report the same work. Never count it as replication. "
             "Findings includes donated findings and imported summaries. Use donations or summaries to separate them. "
             "Before concluding anything is missing, check find with alternate terms, linked replies and the next page. "
@@ -244,7 +244,7 @@ def unchanged(db, state, seen, note):
     recent = {i: db.decode("note", i, blob) for i, blob in rows}
     # Include upstream evidence. A correction can name a source, a parent or
     # another reply on the same thread. Never accept a newly guessed parent.
-    cited = set(note["links"])
+    cited = set(note.get("links", {}))
     sources = {note["source"].rstrip("/")} if "source" in note else set()
     todo = set(cited)
     while todo:
@@ -292,11 +292,23 @@ def selected(db, parents, source_id):
     return dict(db.head(), notes=notes)
 
 
+def compact(db, note):
+    # A previously accepted request must still resolve to its original ID.
+    if db.get("note", key(note)) == note:
+        return note
+    if not note.get("links"):
+        note.pop("links", None)
+    if note.get("ties") == "Not provided":
+        note.pop("ties")
+    return note
+
+
 def preview(db, actor, edition, text, parents, source_id, where, ties, source_url):
     state = selected(db, parents, source_id)
     note = prepare(
         state, actor["member"], text, parents, source_id, where, ties, source_url
     )
+    note = compact(db, note)
     i = key(note)
     available(db, i)
     seen = current(db, actor, state, edition, note)
@@ -333,6 +345,7 @@ def submit_question(db, actor, edition, question, ties):
 
 def record(db, actor, state, edition, note, report_new):
     member = actor["member"]
+    note = compact(db, note)
     ident = key(note)
     ref = "direct/" + ident
     receipt = db.get("receipt", ref)
@@ -408,8 +421,7 @@ def decide(db, kind, ident, row, choice):
             {
                 "member": member,
                 "app": row["app"],
-                "id": row["id"],
-                "edition": state["edition"],
+                **({"id": row["id"], "edition": state["edition"]} if visible else {}),
                 "decision": choice,
                 **publication,
                 "visible": visible,

@@ -1356,7 +1356,7 @@ Or tell me in your own words."""
                 self.assertEqual(connected["your_credit"], name)
                 question["edition"] = connected["edition"]
                 result = self.ask(token, "submit_question", question)
-                self.assertEqual(result["note"], dict(by=name, links={}, question=question["question"], ties="Example lab"))
+                self.assertEqual(result["note"], dict(by=name, question=question["question"], ties="Example lab"))
                 self.assertEqual(self.client.get("/data.json").json()["notes"][result["id"]],result["note"])
 
     def test_new_source_and_daily_return(self):
@@ -2103,7 +2103,7 @@ class Invitation(BetaHarness):
                 source_url="https://example.org/paper?id=10.1234/" + app + "&utm_medium=chat"))
             self.assertEqual(direct["note"]["source"], "https://example.org/paper?id=10.1234/" + app)
             self.assertEqual(self.ask(reader)["notes"][direct["id"]]["by"], alias)
-            self.assertEqual(direct["note"]["ties"], "Not provided")
+            self.assertNotIn("ties", direct["note"])
             self.assertTrue(direct["receipt"]["visible"])
             proposed = "A second report describes the same study."
             shared = contribute(author, parent, proposed)

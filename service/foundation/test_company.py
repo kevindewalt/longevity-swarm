@@ -108,10 +108,10 @@ class Companies(BetaHarness):
             )
             self.assertTrue(launch["receipt"]["visible"])
             self.assertEqual(launch["note"]["text"], root["text"])
-            self.assertFalse(launch["note"]["links"])
+            self.assertNotIn("links", launch["note"])
             self.assertNotIn("source", launch["note"])
             self.assertNotIn("where", launch["note"])
-            self.assertEqual(launch["note"]["ties"], "Not provided")
+            self.assertNotIn("ties", launch["note"])
             self.assertEqual(launch["id"], key(launch["note"]))
             for guide in [
                 "find Willowphone",
@@ -144,7 +144,7 @@ class Companies(BetaHarness):
                 ),
             )
             self.assertEqual(other["note"]["source"], paper["note"]["source"])
-            self.assertFalse(other["note"]["links"])
+            self.assertNotIn("links", other["note"])
             funding = self.ask(
                 a,
                 "submit_note",

@@ -16,11 +16,11 @@ See DATA-LICENSE.md for the scope of CC BY 4.0. Research examples and
 legacy records in website/seed/tasks/ retain their respective rights.
 
 Third-party software
-The legacy SHRINCS engine in website/engine carries the MIT license.
-Copyright (c) 2026 shrincs.review contributors. See website/engine/LICENSE.
+The retired SHRINCS engine in earlier website versions carries the MIT license.
+Copyright (c) 2026 shrincs.review contributors. See the archived release for its license.
 The Inter typeface carries the SIL Open Font License 1.1. See
 website/www/Inter-LICENSE.txt. Dependencies retain their own licenses.
-See service/connector/requirements.txt and website/engine/rust-api/Cargo.lock.
+See service/connector/requirements.txt.
 
 Identity and media
 The software license grants no right to imply endorsement by Lifespan

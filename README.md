@@ -35,7 +35,7 @@ The snapshot predates later contributions. The local server uses SQLite, generat
 | --- | --- |
 | Live research service | [MCP and HTTP routes](service/foundation/server.py), [providing public data](service/foundation/open_data.py), [search](service/foundation/search.py) |
 | How AI clients are guided | [Starting prompt](service/foundation/getting_started.py), [five journeys](service/beta/www/reader/journeys), [operating instructions](service/foundation/instructions.txt) |
-| Website | [Website gateway and archived pilot](website/README.md), [signup](website/landing.py), [mail](website/notify.py) |
+| Website | [Website and retired pilot](website/README.md), [signup](website/landing.py), [mail](website/notify.py) |
 | Review and contribute | [Principles](docs/principles.md), [tests and development](CONTRIBUTING.md), [source verification](VERIFY.md) |
 | Rights | [Apache 2.0 for original software](LICENSE), [research data](DATA-LICENSE.md), [credits, exceptions and branding](NOTICE) |
 

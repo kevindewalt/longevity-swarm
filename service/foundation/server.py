@@ -939,6 +939,12 @@ def build(origin, public, dsn, material, ttl=3600, *, deliver=None, invite=None,
                 return JSONResponse(monitor.status())
             if action == "feedback" and member is None:
                 return JSONResponse({"feedback": db.all("feedback")})
+            if action == "checkpoint" and member is None:
+                from foundation import recovery
+                return JSONResponse(recovery.checkpoint(db, ref))
+            if action == "retire" and member is None:
+                from foundation import retirement
+                return JSONResponse(retirement.review(db, ref))
             if action == "metrics" and member is None:
                 return JSONResponse(metrics.answer(db, ref or {}, "operator"))
             if action == "status":

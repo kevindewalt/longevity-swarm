@@ -66,6 +66,9 @@ def replay(db, changes):
             if kind == "context":
                 db.put("meta", "index", "rebuild-after-recovery")
         else:
+            if kind == "metrics_meta" and ident == "retired-reading-v1" and value is True:
+                from foundation import retirement
+                retirement.purge(db)
             if kind == "marker":
                 # Physical sequence numbers differ after replay. Rebuild from the logical prefix.
                 value.pop("seq", None)
@@ -187,3 +190,25 @@ if __name__ == "__main__":
           os.environ["BETA_STATE_KEY"], journal=Path(os.environ["BETA_RECOVERY_LOG"]),
           maintenance=args.action, expected=args.expect_edition)
     print("Local operation complete. Keep isolated for independent verification.")
+
+
+def verify_checkpoint(path, saved):
+    """An independent witness can rule out an older, internally consistent copy."""
+    with closing(connect(path)) as con:
+        row = con.execute("SELECT body,confirmed FROM ledger WHERE n=?", (saved["position"],)).fetchone()
+        require(row and row[1] and hashlib.sha256(row[0]).hexdigest() == saved["tip"],
+                "Recovery copy does not contain the independent checkpoint")
+
+
+def checkpoint(db, previous=None):
+    import time
+    path = db.store.journal
+    require(path and db.prior, STOP)
+    if previous:
+        verify_checkpoint(path, previous)
+    with closing(connect(path)) as con:
+        n, body, confirmed = con.execute(
+            "SELECT n,body,confirmed FROM ledger ORDER BY n DESC LIMIT 1"
+        ).fetchone()
+    require(confirmed and hashlib.sha256(body).hexdigest() == db.prior, STOP)
+    return dict(position=n, tip=db.prior, edition=db.head()["edition"], at=int(time.time()))

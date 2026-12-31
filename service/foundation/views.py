@@ -107,15 +107,14 @@ def review_form(db, kind, row, *, first_agreement=False):
         title = "Review your contribution"
         n = row["note"]
         parents = ""
-        for ident, relation in n["links"].items():
+        for ident, relation in n.get("links", {}).items():
             parent = db.get("note", ident)
             parents += f"<dt>{e(relation.title())} · {ident[:12]}</dt><dd>{e(parent.get('text') or parent['question'])}</dd>"
         evidence = "".join(
             f"<dt>{label}</dt><dd>{e(n[field])}</dd>"
-            for field, label in (("source", "Source"), ("where", "Location")) if field in n
+            for field, label in (("ties", "Disclosed interests"), ("source", "Source"), ("where", "Location")) if field in n
         )
         body = f"""<article style="white-space:pre-wrap">{e(n["text"])}</article><dl>
-<dt>Affiliations</dt><dd>{e(n["ties"])}</dd>
 {evidence}{parents}</dl>"""
         # Older grants may first accept the terms here. Current connections already did.
         agreement = f'<p>Donating means you agree to the {TERMS}.</p>' if first_agreement else ""

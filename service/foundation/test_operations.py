@@ -40,6 +40,22 @@ class Parallel(unittest.TestCase):
             self.assertEqual(kb.submit(db,self.b,*self.args(self.x)),right)
             self.assertEqual(len(db.all('receipt')), 2)
 
+    def test_legacy_question_retry_and_decline(self):
+        from unittest.mock import patch
+        with self.store.tx() as db:
+            with patch.object(kb, "compact", lambda _, n: n):
+                original = kb.submit_question(db, self.a, self.base, "An older question?", "Not provided")
+            again = kb.submit_question(db, self.a, self.base, "An older question?", "Not provided")
+            self.assertEqual(again["id"], original["id"])
+            self.assertEqual(len(db.all("receipt")), 1)
+            kb.read(db, self.a)
+            draft = kb.preview(db, self.a, db.head()["edition"], "private", [], "", "", "Not provided", "")
+            name, row = next(iter(db.all("draft").items()))
+            kb.decide(db, "draft", name, row, "decline")
+            self.assertNotIn("id", db.get("receipt", name))
+            self.assertNotIn("edition", db.get("receipt", name))
+            self.assertFalse(db.all("draft"))
+
     def test_browser(self):
         with self.store.tx() as db:
             draft = kb.preview(db,self.a,*self.args(self.p),'')
@@ -156,6 +172,42 @@ class Recovery(unittest.TestCase):
     def restore(self):
         return Store(self.args[0], self.copy, self.args[2], journal=self.log,
                      maintenance='restore', expected=self.ed)
+
+    def test_independent_checkpoint_and_retirement(self):
+        import shutil
+        from foundation import recovery, retirement
+        old = self.folder / "old.db"
+        shutil.copyfile(self.log, old)
+        with self.host.tx() as db:
+            before = recovery.checkpoint(db)
+            db.put("disabled", "Retired", True)
+            db.put("disabled", "Keep", "coded-email")
+            db.put("disabled", "Author", True)
+            db.put("disabled", "Nested", True)
+            db.put("challenge", "pending", {"app":{"state":["Nested"]}})
+            db.put("prior/seen", "stale", {})
+            db.put("marker", "Allowed", {"edition": self.ed})
+            db.put("invitation", "Allowed", {"test":True})
+            db.put("feedback", "private", {"message":"after backup"})
+            db.put("receipt", "earlier", {"member":"Author", "visible":False})
+        with self.host.tx() as db:
+            recent = recovery.checkpoint(db, before)
+            preview = retirement.review(db, None)
+            self.assertEqual(preview["counts"]["reservations"], 1)
+            self.assertTrue(db.all("prior/seen"))
+        with self.assertRaisesRegex(Exception, "independent checkpoint"):
+            recovery.verify_checkpoint(old, recent)
+        with self.host.tx() as db:
+            retirement.review(db, dict(checkpoint=recent, digest=preview["digest"]))
+            self.assertEqual(db.get("grant", "Allowed/claude"), {"client":"old"})
+            self.assertFalse(db.all("prior/seen"))
+            self.assertEqual(db.get("marker", "Allowed")["edition"], self.ed)
+        recovery.verify_checkpoint(self.log, recent)
+        with self.restore().tx() as db:
+            self.assertEqual(db.all("disabled"), {"Author":True, "Keep":"coded-email", "Nested":True})
+            self.assertEqual(db.get("invitation", "Allowed"), {"owner_only":True})
+            self.assertEqual(db.get("feedback", "private")["message"], "after backup")
+            self.assertEqual(retirement.review(db, None), {"state":"complete"})
 
     def test_public_release_recovery(self):
         # Principle 9. Restore the publication and terms evidence together, never access.

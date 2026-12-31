@@ -20,7 +20,7 @@ def included(component, rel):
         return False  # Measured indirectly by recomputing the whole list.
     if component == "website":
         return not (rel.startswith("tests/") or rel in {
-            ".dockerignore", "README.md", "deployment.example.json", "pilot-settings.example.json"
+            ".dockerignore", "README.md", "deployment.example.json"
         })
     return True
 

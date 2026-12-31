@@ -83,15 +83,15 @@ def read_facts(db, now):
             key(n) == i and n["by"] == r["member"] and i not in BASE["notes"],
             "Unverified publication",
         )
-        public = dict(
-            n, links={j: v for j, v in n.get("links", {}).items() if j in ids}
-        )
+        public = dict(n)
+        if "links" in n:
+            public["links"] = {j: v for j, v in n["links"].items() if j in ids}
         events[i] = {
             "at": r["at"],
             "who": account(db, r["member"]),
             "question": "question" in n,
             "sourced": "source" in n,
-            "links": public["links"],
+            "links": public.get("links", {}),
             "note": public,
         }
     if marker:
@@ -169,14 +169,6 @@ def save(db, label, start, end, now, facts, opening=False):
         "input_digest": key(
             [public["public_edition"], before, scope, VERSION, start, end]
         ),
-        "output_digest": key([public, scope, added]),
-        "complete_through": iso(end),
-        "observed_or_reconstructed": "reconstructed" if now - end > 60 else "observed",
-        "lag_seconds": now - end,
-        "events_processed": added,
-        "unmatched_receipts": 0,
-        "dangling_links": 0,
-        "count_mismatches": 0,
     }
     ident = VERSION + "/" + label
     prior = db.get("metric_day", ident)

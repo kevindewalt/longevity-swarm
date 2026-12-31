@@ -64,7 +64,9 @@ class Library:
         for ident, note in reversed(donations.items()):
             require(key(note) == ident, "Changed public note")
             # Never expand a donation into private parents or expose their IDs.
-            notes[ident] = dict(note, links={i:r for i,r in note["links"].items() if i in ids})
+            notes[ident] = dict(note)
+            if "links" in note:
+                notes[ident]["links"] = {i:r for i,r in note["links"].items() if i in ids}
         notes.update(BASE["notes"])
         self.notes = notes
         self.index = {}

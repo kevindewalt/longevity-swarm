@@ -42,7 +42,7 @@ class Verification(unittest.TestCase):
         for component in SERVICES:
             listing = json.loads((ROOT/component/"source-files.json").read_text())
             self.assertIn('source_release.py', listing)
-            self.assertIn('foundation/auth.py' if component=='service' else 'publisher.py', listing)
+            self.assertIn('foundation/auth.py' if component=='service' else 'landing.py', listing)
             self.assertNotIn('pilot-settings.json', listing)
             self.assertNotIn('deployment.json', listing)
             self.assertEqual(len(set(listing)),len(listing))

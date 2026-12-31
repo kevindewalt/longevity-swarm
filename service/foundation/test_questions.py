@@ -110,7 +110,7 @@ class OriginalQuestions(BetaHarness):
         with httpx.Client(base_url=self.url, trust_env=False) as guest:
             self.assertNotIn(text, guest.get("/data.json").text)
             result = self.ask(donor, "submit_question", args)
-            expected = dict(question=text, by="Acorn", ties=args["ties"], links={})
+            expected = dict(question=text, by="Acorn", ties=args["ties"])
             ident = key(expected)
             self.assertEqual(result["note"], expected)
             self.assertEqual(result["receipt"]["id"], ident)
@@ -163,8 +163,7 @@ class OriginalQuestions(BetaHarness):
         self.assertEqual(self.ask(reader)["edition"], initial["edition"])
         added = self.ask(donor, "submit_note", item)
         self.assertIn("Would you like me to check daily and let you know when someone contributes an answer?", added["follow_up"])
-        self.assertEqual(added["note"], dict(question=item["text"], links={}, by="Poplar",
-                                            ties="Not provided"))
+        self.assertEqual(added["note"], dict(question=item["text"], by="Poplar"))
         # The second person saw the earlier edition. Neither root depends on the other.
         second = self.ask(reader, "submit_question", dict(
             edition=item["edition"], question="How aging cohorts record birthdays"))

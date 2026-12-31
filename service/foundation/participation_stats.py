@@ -188,7 +188,6 @@ def membership(state, events, start, end):
     )
     ops = {
         "invited_unique": len(invited),
-        "selected": None,
         "sender_accepted": accepted,
         "sender_outcome_unknown": len(invited) - accepted,
         "connected_ever": len(joined),

@@ -1,7 +1,5 @@
 # Website
 
-The public site handles the film, early access, media, security plan and service monitoring. It also includes the older GitHub pilot. Current chat participation runs in the separate service directory.
+The site serves the film, early access, media, privacy information and service monitoring. The Swarm service handles research and contributions. The GitHub pilot is retired. Its last source, license and static examples remain in revision 372ef5f. The site no longer opens the pilot database, starts a pilot worker, publishes activity or issues GitHub sessions.
 
-For a local preview run `python3 -m http.server 8000 --bind 127.0.0.1 --directory www`. This static preview has no signup processing. Links to production and external sources are live. Keep personal information out of tests.
-
-The gateway uses its own storage and pilot configuration. Use disposable storage and the simulated provider in the tests. Never copy a live installation into an example. The legacy engine carries its own MIT license.
+For a local preview use a disposable directory and run `LRI_DATA=$(mktemp -d) python3 -B service.py` without mail or operator credentials. Open http://127.0.0.1:8000. External links point to live destinations. Use synthetic signup data only.

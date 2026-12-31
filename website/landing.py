@@ -41,6 +41,10 @@ def database(data):
     db.execute("""CREATE INDEX IF NOT EXISTS confirmation_queue ON confirmations(state)""")
     db.execute("""CREATE TRIGGER IF NOT EXISTS cancel_confirmation AFTER DELETE ON requests
         BEGIN DELETE FROM confirmations WHERE email=OLD.email; END""")
+    # Editing eligibility expires even if the optional follow-up never arrives.
+    with db:
+        db.execute("UPDATE requests SET receipt=NULL WHERE receipt IS NOT NULL AND created<?",
+                   (int(time.time())-3600,))
     return db
 
 
