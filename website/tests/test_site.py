@@ -50,7 +50,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.21", page)
+        self.assertIn("Draft v0.22", page)
         self.assertNotIn("An encrypted archive also holds", page)
         self.assertIn("Older backups may contain deleted records", page)
         self.assertNotIn('class="fields"', page)
@@ -239,6 +239,13 @@ ticket.verified_browser ties url watermark.tip where""".split())
         self.assertEqual(page.count("<blockquote>"), 1)
         prompt = page.split('id="starter-prompt"')[1].split("<blockquote>")[1].split("</blockquote>")[0]
         self.assertNotIn("<", prompt)
+        version = re.search(r"Draft v([0-9.]+)", page)[1]
+        for route in ("security", "data-model"):
+            path = f"/{route}?v={version}"
+            self.assertIn("https://longevityswarm.com" + path, prompt)
+            self.assertIn("Draft v" + version, self.get(path))
+        self.assertIn("version printed on the page", prompt)
+        self.assertIn("paste the current policy", prompt)
         self.assertEqual(re.findall(r"https://[a-z./-]+[a-z]", prompt), [
             "https://longevityswarm.com/security", "https://longevityswarm.com/data-model",
             "https://github.com/kevindewalt/longevity-swarm", "https://mcp.longevityswarm.com/questions.txt"])

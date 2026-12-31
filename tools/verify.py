@@ -57,6 +57,17 @@ def check(row, component, commit, digest, count):
             raise SystemExit(f'{component} mismatch for {field}. Expected {value}, received {row.get(field)}')
 
 
+def check_setup_image(origin):
+    # Independent reviewers do not need to download the optional media first.
+    url = origin + "/chatgpt.png"
+    expected = json.loads((ROOT / "media.json").read_text())["service/foundation/chatgpt.png"]
+    with urlopen(url, timeout=25) as response:
+        if (response.geturl() != url or response.headers.get_content_type() != "image/png"
+                or sha256(response.read()).hexdigest() != expected):
+            raise SystemExit("Live setup image differs at " + url)
+    print("  Matched ChatGPT setup image against media.json")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--offline', action='store_true', help='only compute local source hashes')
@@ -91,6 +102,8 @@ def main():
                     raise SystemExit('Unexpected redirect')
                 report = json.load(response)
             check(report, component, revision, digest, len(paths))
+            if component == "service":
+                check_setup_image(origin)
             for url, file in public[component].items():
                 with urlopen(origin+url, timeout=25) as response:
                     if response.geturl() != origin+url or response.read() != (ROOT/component/file).read_bytes():

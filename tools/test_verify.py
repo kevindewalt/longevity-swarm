@@ -3,12 +3,31 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
-from verify import release_commit
+from verify import check_setup_image, release_commit
 
 from verify import calculated, check, included, ROOT, SERVICES
 
 
 class Verification(unittest.TestCase):
+    def test_remote_setup_image(self):
+        # Principles 2 and 4. An image already on disk must not hide a broken release.
+        origin = SERVICES["service"]
+        with patch("verify.urlopen") as fetch, patch("verify.sha256") as hash_bytes:
+            response = fetch.return_value.__enter__.return_value
+            response.geturl.return_value = origin + "/chatgpt.png"
+            response.headers.get_content_type.return_value = "image/png"
+            response.read.return_value = b"remote image"
+            expected = json.loads((ROOT / "media.json").read_text())["service/foundation/chatgpt.png"]
+            hash_bytes.return_value.hexdigest.return_value = expected
+            check_setup_image(origin)
+            hash_bytes.assert_called_once_with(b"remote image")
+            hash_bytes.return_value.hexdigest.return_value = "0" * 64
+            with self.assertRaises(SystemExit):
+                check_setup_image(origin)
+            fetch.side_effect = OSError("Unavailable")
+            with self.assertRaises(OSError):
+                check_setup_image(origin)
+
     def test_mismatch(self):
         with TemporaryDirectory() as d:
             root = Path(d).resolve()

@@ -26,10 +26,15 @@ class Handoff(unittest.TestCase):
     url = PUBLIC
 
     def test_one_starter_with_early_model_advice(self):
-        # Principles 2, 5 and 6. Keep app-specific handoffs out of the shared prompt.
+        # Principles 2, 5 and 6. One shared prompt works even when the guide is unavailable.
         from foundation.invitations import render_invitation
         prompt = starter(PUBLIC)
-        self.assertNotRegex(prompt.lower(), r"browser|both addresses|code blocks|chatgpt|claude")
+        self.assertTrue(prompt.endswith(PUBLIC + "/start"))
+        for cue in ("cure aging", "successful Swarm read", "only my app’s steps", "chatgpt.com/plugins",
+                    "Add custom MCP server", "replace /start with the site root", "OAuth", "Create as a plugin",
+                    "link to /connect/claude", "Never ask for the code in chat"):
+            self.assertIn(cue, prompt)
+        self.assertNotIn(PUBLIC + "/mcp", prompt)
         tip = "If you have a choice, use the best thinking model available to you."
         invitation = render_invitation(PUBLIC)
         for surface in (invitation["html"], invitation["text"], views.welcome(PUBLIC, True).body.decode()):
@@ -72,7 +77,7 @@ class Handoff(unittest.TestCase):
         self.assertIn("The Server URL is " + PUBLIC + "\n", help_text(PUBLIC))
         self.assertNotIn(PUBLIC + "/mcp", help_text(PUBLIC))
         self.assertNotIn("Advanced settings → Connectors", page)
-        self.assertNotIn("choose Create", page)
+        self.assertNotIn("Create as a plugin", page.replace(starter(PUBLIC), ""))
         self.assertNotIn("connector-name", views.welcome(PUBLIC, True, "chatgpt").body.decode())
 
     def test_tab_and_email_match(self):

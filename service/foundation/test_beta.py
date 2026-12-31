@@ -652,9 +652,9 @@ class Beta(BetaHarness):
         sender = "Longevity Swarm <hello@mail.longevityswarm.com>"
         inbox = "reader@example.test"
         url = invitations.BETA + "/start"
-        prompt = ("Welcome me to the Longevity Swarm with the guide’s short greeting about curing aging."
-                  " Check my connection and show my choices if connected."
-                  " Otherwise give me all the steps in one reply, using the guide’s exact setup instructions for my app. Recheck here when I say Done. Follow " + url)
+        from foundation.getting_started import starter
+        prompt = starter(invitations.BETA)
+        self.assertTrue(prompt.endswith(url))
         intro = "Thanks for giving the Longevity Swarm a try."
         action = "If you have a choice, use the best thinking model available to you. Copy this prompt into ChatGPT, Claude or your preferred AI app."
         for mode in ("enabled", "test"):
@@ -675,7 +675,7 @@ class Beta(BetaHarness):
         first = self.client.get("/welcome").text
         self.assertIn("Prefer to connect manually?", first)
         self.assertIn(action, first)
-        self.assertEqual(first.count(prompt.replace(invitations.BETA, self.url)), 1)
+        self.assertEqual(first.count(starter(self.url)), 1)
         self.assertNotIn("invitation", first.lower())
         self.assertNotRegex(first, "Activate|Copy URL|model picker|Free and Go|daily task")
         for app in ("Claude", "ChatGPT"):
@@ -711,9 +711,8 @@ class Beta(BetaHarness):
         self.assertTrue(response.headers["content-type"].startswith("text/plain"))
         self.assertFalse(response.cookies)
         text = response.text
-        self.assertEqual(starter(self.url), "Welcome me to the Longevity Swarm with the guide’s short greeting about curing aging."
-                         " Check my connection and show my choices if connected."
-                         " Otherwise give me all the steps in one reply, using the guide’s exact setup instructions for my app. Recheck here when I say Done. Follow " + self.url + "/start")
+        self.assertTrue(starter(self.url).endswith(self.url + "/start"))
+        self.assertIn("replace /start with /mcp", starter(self.url))
         for alias in ("/start?rev=welcome1", "/start?rev=connect2", "/start?rev=connect1", "/start?rev=948eb16", LEGACY_START, "/desktop.txt", "/start?code=ignored"):
             self.assertEqual(self.client.get(alias).text, text)
         self.assertNotIn("?code=ignored", text)
@@ -872,8 +871,9 @@ class Beta(BetaHarness):
         self.assertIn("Add custom MCP server", chatgpt)
         self.assertIn("Add custom connector", claude)
         self.assertIn("Effort", operating_guide(self.url))
+        from foundation.getting_started import starter
         for surface, other in ((chatgpt, "Claude"), (claude, "ChatGPT")):
-            self.assertNotIn(other, surface)
+            self.assertNotIn(other, surface.replace(starter(self.url), ""))
         for page in (chatgpt, claude):
             self.assertNotIn("more reasoning", page)
             self.assertNotIn("read research without connecting", page)
