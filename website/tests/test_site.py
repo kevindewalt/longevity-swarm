@@ -50,9 +50,9 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.17", page)
+        self.assertIn("Draft v0.18", page)
         records = page.split('<h2 id="account-data">')[1]
-        self.assertEqual(records.count("<summary>"), 2)
+        self.assertEqual(records.count("<summary"), 16)
         for removed in ("GitHub pilot", "Research history", "test mailing"):
             self.assertNotIn(removed, records)
         for term in ("don’t record the AI model", "last five minutes", "latest 200 actions",
@@ -60,27 +60,40 @@ class PublicSite(unittest.TestCase):
                      "We don’t look up your employer or investments", "LRI doesn’t verify disclosures",
                      "We can’t verify that it did", "your AI to show you all fields"):
             self.assertIn(term, records)
-        tables = records.split("<details>", 1)[0]
-        for label, title, why, count in (
-                ("public-fields", "Public field", "Why it’s public", 7),
-                ("private-fields", "Private information", "Why LRI keeps it", 13)):
-            data = tables.split(f'aria-labelledby="{label}"')[1].split('</table>')[0]
-            self.assertEqual(re.findall(r'<th scope="col"[^>]*>(.*?)</th>', data), [title, why])
-            rows = re.findall(r'<th scope="row"[^>]*>([^<]+)</th>\s*<td[^>]*><span[^>]*>[^<]+</span>(.+?)</td>',data)
-            self.assertEqual(len(rows), count)
-            names = [field for field, reason in rows if reason.strip()]
-            self.assertEqual(len(set(names)), count)
-            if label == "public-fields":
-                self.assertEqual(names, ["Question or finding", "Swarm name", "Post ID",
-                    "Source link (optional)", "Page, figure or passage (optional)", "Related posts (optional)", "Disclosure (optional)"])
-                self.assertNotRegex(data, r"(?i)email|feedback|sign-in")
-            else:
-                for field in ("Sign-in email", "permissions", "Feedback message", "Saved visit",
-                              "collection version", "Security incident records", "Terms you accepted", "Posts published under your Swarm name"):
-                    self.assertIn(field, data)
+        # Public credit, email, publishing and feedback use different stored keys.
+        groups = re.findall(r'<table class="fields" aria-labelledby="([a-z-]+)"[^>]*>(.*?)</table>', records, re.S)
+        self.assertEqual(len(groups), 16)
+        all_names = {}
+        for group, body in groups:
+            public = group in {"public-fields", "collection-fields", "context-fields"}
+            why = "Why it’s public" if public else "Why LRI keeps it"
+            self.assertEqual(re.findall(r'<th scope="col"[^>]*>(.*?)</th>', body),
+                             ["Field name", "What it is", why])
+            names = []
+            for row in re.findall(r'<tr role="row">(.*?)</tr>', body.split("<tbody")[1], re.S):
+                field, = re.findall(r'<th scope="row"[^>]*><code>([a-z_0-9.]+)</code></th>', row)
+                cells = re.findall(r'<td role="cell"><span aria-hidden="true">(.*?)</span>([^<]+)</td>', row)
+                self.assertEqual([label for label, _ in cells], ["What it is", why])
+                self.assertTrue(all(content.strip() for _, content in cells))
+                names.append(field)
+            self.assertTrue(names)
+            self.assertEqual(len(names), len(set(names)))
+            all_names[group] = set(names)
+        self.assertEqual(all_names["public-fields"],
+                         {"notes", "question", "text", "by", "source", "where", "links", "ties"})
+        self.assertEqual(all_names["private-fields"], {"member", "mailbox", "disabled", "grant.app"})
+        for group, required in {
+            "feedback-fields": {"feedback.message", "feedback.swarm_name", "feedback.app", "feedback.at", "event.action"},
+            "post-fields": {"receipt.decision", "receipt.id", "receipt.at", "joined.version", "joined.digest"},
+            "read-fields": {"seen.edition", "marker.edition", "seen.private_run"},
+            "signin-fields": {"grant.client", "grant.terms", "grant.refresh", "challenge.destination"},
+            "signup-fields": {"requests.email", "requests.roles", "confirmations.state"},
+            "account-fields": {"census.connected_at", "census.disabled_at"},
+            "case-fields": {"affected_id", "action", "reason", "outcome"},
+        }.items():
+            self.assertTrue(required <= all_names[group])
         for tag in ("title", "h1"):
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
-        self.assertIn("Feedback message, Swarm name, app and time", page)
         self.assertIn("can follow up by email", page)
         self.assertNotIn("without your Swarm name", page)
         self.assertIn('<time datetime="2026-12-31">December 31, 2026</time>', page)
