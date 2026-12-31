@@ -51,7 +51,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.12", page)
+        self.assertIn("Draft v0.13", page)
         for tag in ("title", "h1"):
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
         self.assertIn("Swarm name in a private inbox", page)
@@ -98,13 +98,16 @@ class PublicSite(unittest.TestCase):
                          ["Risk", "How LRI reduces it", "What you can do"])
         rows = re.findall(r'<tr[^>]*>(.*?)</tr>', table.split("</thead>")[1], re.S)
         self.assertEqual(len(rows), 9)
+        self.assertNotIn("questions.txt", table)
         for row in rows:
             self.assertEqual(row.count('<th scope="row"'), 1)
             self.assertEqual(row.count('<td '), 2)
             self.assertEqual(re.findall(r'<span aria-hidden="true">(.*?)</span>', row),
                              ["How LRI reduces it", "What you can do"])
         for phrase in ("no direct access", "instructions hidden in posts", "exact post",
-                       "without sending us your research topic", "our code", "data.json",
+                       "We receive your search terms to answer your request.",
+                       "We don’t publish them or save them in the Swarm database.",
+                       "ask your AI to use general search terms.", "our code", "data.json",
                        "seven files directly", "what the servers report", "private report",
                        "share automatically", "temporary copy"):
             self.assertIn(phrase, table)
