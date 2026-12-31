@@ -107,11 +107,16 @@ def sender(origin):
     return send
 
 
+def owner_delivery(row):
+    # Read old delivery receipts without assigning a category to the account.
+    return bool(row.get("owner_only") or row.get("test"))
+
+
 def reserved(db):
     # Keep all receipts for replay protection. A retired rehearsal takes no
     # place in the cohort. A real attempt always counts, even if unresolved.
     return {
-        member for member, row in db.all("invitation").items() if not row.get("test")
+        member for member, row in db.all("invitation").items() if not owner_delivery(row)
     }
 
 
@@ -137,7 +142,7 @@ async def dispatch(store, send, member, target):
             return None
         attempt = {"state": "unknown", "at": now(), "key": secrets.token_hex(16)}
         if test_inbox:
-            attempt["test"] = True
+            attempt["owner_only"] = True
         db.put("invitation", member, attempt)
     try:
         receipt = await asyncio.to_thread(

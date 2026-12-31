@@ -22,6 +22,7 @@ from foundation.measures import (
 from foundation.participation_stats import (
     DAY,
     account,
+    account_audit,
     census,
     followthrough,
     initialize,
@@ -29,7 +30,8 @@ from foundation.participation_stats import (
 )
 from swarm.commons import key, require
 
-VERSION = "1"
+# Replay dated receipts under a separate key. Version 1 remains available for recovery.
+VERSION = "2"
 log = logging.getLogger(__name__)
 HELP = (
     "For counts, topics, growth or participation call read_swarm with guide='stats'. "
@@ -44,8 +46,8 @@ RULE = (
     "Use the supplied earliest close for a full window. Skip the partial opening day. "
     "Never infer people from names, papers from URLs, benefit from links or growth across missing dates. "
     "Report dates and denominators. Identified journal articles are a partial catalog count. "
-    "For donors report distinct_public_donors in the period. Separate the narrower count "
-    "of eligible new accounts. Earlier accounts can still donate. Answer in chat."
+    "Use distinct_public_donors for contributing accounts. Count all donations, including those from older accounts. "
+    "For current app access use accounts.with_current_app. Never treat multiple accounts as distinct people. Answer in chat."
 )
 
 
@@ -133,10 +135,10 @@ def public_donors(events, start, end):
 
 
 def private(state, events, start, end):
-    eligible, counts, operations = membership(state, events, start, end)
+    counts, operations = membership(state, events, start, end)
     return {
         "accounts": counts,
-        "impact": followthrough(events, eligible, start, end, end),
+        "impact": followthrough(events, start, end, end),
         "first_100": operations,
     }
 
@@ -506,8 +508,7 @@ def answer(db, args, scope="public", at=None):
     )
     result["period"]["distinct_public_donors"] = public_donors(events, start, end)
     result["period"]["donor_definition"] = (
-        "Distinct accounts credited with public donations during this period, "
-        "including earlier and test accounts. Excludes Foundational Swarm Data."
+        "Distinct accounts credited with public donations during this period. Excludes Foundational Swarm Data."
     )
     result["period"]["partial_first_day"] = bool(start % DAY)
     if status == "complete":
@@ -603,12 +604,15 @@ def answer(db, args, scope="public", at=None):
     if scope in ("connected", "operator"):
         protected = private(state, events, start, end)
         result["accounts"] = protected["accounts"]
+        if status == "live":
+            result["accounts"]["with_current_app"] = len({
+                g["member"] for g in db.all("grant").values()
+            } & db.all("member").keys())
         if state[2] is not None:
             result["accounts"]["coverage_started_at"] = iso(state[2])
         if metric in ("impact", "usefulness", "questions") and status != "live":
-            eligible, _, _ = membership(state, events, start, now + 1)
             result["cohort_follow_up_through_today"] = followthrough(
-                events, eligible, start, end, now + 1
+                events, start, end, now + 1
             )
             result["cohort_observation_utc"] = iso(now)
         if metric in (
@@ -625,6 +629,8 @@ def answer(db, args, scope="public", at=None):
             result["impact"] = protected["impact"]
         if scope == "operator":
             result["first_100"] = protected["first_100"]
+            if status == "live":
+                result["account_audit"] = account_audit(db, state, events)
     if metric in ("history", "series", "all") or "interval" in args:
         public_rows = db.all("metric_series")
         rows = []

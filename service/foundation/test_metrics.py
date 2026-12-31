@@ -28,6 +28,8 @@ class ClientMetrics(BetaHarness):
             self.assertIn("accounts", data)
             self.assertNotIn("StatsGuest", str(data))
             self.assertNotIn("invited_unique", str(data))
+            self.assertNotIn("account_audit", data)
+            self.assertNotIn("participation_category", self.ask(token, "read_swarm", {"guide": "account"})["account_history"])
             topic = self.ask(token, "read_swarm", {"guide": "stats topic rapamycin"})
             self.assertEqual(topic["topic"]["records"], 122)
         private = self.op("metrics", None, {"metric": "history"})
@@ -54,7 +56,7 @@ class ClientMetrics(BetaHarness):
 
 
 class Calendar(unittest.TestCase):
-    # Principles 1, 3–9. A real donation may be made by a test account.
+    # Principles 1, 3–9. All public donations count regardless of how an invitation was delivered.
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -160,13 +162,13 @@ class Calendar(unittest.TestCase):
             )
             self.assertTrue(history["series"][0]["partial"])
             self.assertEqual(history["current"]["public_donations"], 8)
-            self.assertEqual(history["accounts"]["unique_contributing_accounts"], 2)
+            self.assertEqual(history["accounts"]["unique_contributing_accounts"], 4)
             self.assertEqual(history["period"]["distinct_public_donors"], 4)
             self.assertEqual(
                 [r["distinct_public_donors"] for r in history["series"]], [1, 4, 1]
             )
-            self.assertEqual(history["accounts"]["eligible_donations"], 6)
-            self.assertEqual(history["accounts"]["enabled_connected_accounts"], 2)
+            self.assertEqual(history["accounts"]["eligible_donations"], 8)
+            self.assertEqual(history["accounts"]["enabled_connected_accounts"], 4)
             self.assertEqual(history["impact"]["within_30d"]["pending"], 2)
             self.assertIsNone(history["impact"]["within_30d"]["rate_pct"])
             self.assertEqual(history["impact"]["with_peer_sourced_reply"], 1)
@@ -176,7 +178,7 @@ class Calendar(unittest.TestCase):
             )
             self.assertEqual(private["first_100"]["invited_unique"], 2)
             self.assertEqual(
-                private["series"][-1]["accounts"]["unique_contributing_accounts"], 2
+                private["series"][-1]["accounts"]["unique_contributing_accounts"], 4
             )
             self.assertEqual(private["series"][-1]["donations_added"], 7)
             self.assertEqual(private["series"][-1]["distinct_public_donors"], 4)
@@ -229,7 +231,7 @@ class Calendar(unittest.TestCase):
         self.add("Legacy", self.t + 6)
         m.close(self.store, at, reconcile=True)
         with self.store.tx() as db:
-            self.assertEqual(db.get("metric_day", "1/2027-01-01")["revision"], 2)
+            self.assertEqual(db.get("metric_day", m.VERSION + "/2027-01-01")["revision"], 2)
             self.assertEqual(
                 m.answer(db, {"as_of": "2027-01-01", "revision": "1"}, at=at)["public"][
                     "current"
@@ -246,11 +248,41 @@ class Calendar(unittest.TestCase):
                 m.answer(db, {}, "connected", at)["accounts"][
                     "enabled_connected_accounts"
                 ],
-                1,
+                3,
             )
             late = m.answer(db, {}, "connected", at + 31 * m.DAY)
-            self.assertEqual(late["impact"]["within_30d"]["rate_pct"], 50)
-            self.assertEqual(late["impact"]["within_30d"]["eligible"], 2)
+            # Legacy added the third question during reconciliation. Only One got a reply.
+            self.assertEqual(late["impact"]["within_30d"]["rate_pct"], 33.3333)
+            self.assertEqual(late["impact"]["within_30d"]["eligible"], 3)
+
+    def test_replay_labels_and_earlier_receipts(self):
+        at = self.t + m.DAY * 2
+        with self.store.tx() as db:
+            for name in ("One", "Two", "Trial"):
+                db.put("member", name, True)
+            for name, label in (("Legacy", "legacy"), ("Trial", "test"), ("One", "participant"), ("Two", "unknown")):
+                ident = ps.account(db, name)
+                db.put("census", ident, dict(db.get("census", ident), category=label))
+            db.drop("metrics_meta", "account_labels_removed")
+            db.drop("metrics_meta", "through/2")
+            db.put("metrics_meta", "through/1", at)
+            db.put("metric_day", "1/2027-01-01", {"prior": True})
+        self.assertEqual(m.close(self.store, at), 3)
+        self.assertEqual(m.close(self.store, at), 0)
+        with self.store.tx() as db:
+            self.assertTrue(db.get("metric_day", "1/2027-01-01")["prior"])
+            self.assertTrue(all("category" not in row for row in db.all("census").values()))
+            self.assertNotIn("connected_at", db.get("census", ps.account(db, "Legacy")))
+            data = m.answer(db, {"metric": "history"}, "operator", at)
+            self.assertEqual(data["account_audit"]["remaining_labels"], 0)
+            self.assertEqual(data["account_audit"]["unmatched_contributors"], 0)
+            self.assertEqual(data["accounts"]["newly_connected"], 3)
+            self.assertEqual(data["accounts"]["with_current_app"], 1)
+            self.assertEqual(data["first_100"]["connected_before_tracking"], 1)
+            for day in data["series"]:
+                self.assertEqual(day["accounts"]["eligible_donations"], day["donations_added"])
+                self.assertEqual(day["accounts"]["unique_contributing_accounts"], day["distinct_public_donors"])
+            self.assertNotIn("excluded_tests", str(data))
 
     def test_data_and_time(self):
         a = m.starting()

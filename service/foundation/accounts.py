@@ -66,7 +66,6 @@ def activity(db, member):
     return dict(
         first_recorded=when(census.get("observed_at")),
         first_connection=when(census.get("connected_at")),
-        participation_category=census.get("category"),
         earlier_connection_known=bool(census.get("legacy_connected")),
         invitation=dict(status=invitation.get("state"), at=when(invitation.get("at"))) if invitation else None,
         remembered_visit=dict(edition=marker.get("edition"), notes=marker.get("count")) if marker else None,

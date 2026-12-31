@@ -1911,7 +1911,7 @@ class Invitation(BetaHarness):
             send.test_inbox = "owner@example.test"
             self.restart()
             self.op("enroll", "Demo", send.test_inbox)
-            self.assertTrue(self.op("invite", "Demo", send.test_inbox)["test"])
+            self.assertTrue(self.op("invite", "Demo", send.test_inbox)["owner_only"])
             self.op("disable", "Demo")
             self.restart()
             import os
@@ -1919,7 +1919,7 @@ class Invitation(BetaHarness):
             with patch.dict(os.environ, {"BETA_TEST_DOMAIN_SHA256": domain}):
                 self.op("enroll", "Alias", "one@catch.test")
                 self.op("invite", "Alias", "wrong@catch.test", 409)
-                self.assertTrue(self.op("invite", "Alias", "one@catch.test")["test"])
+                self.assertTrue(self.op("invite", "Alias", "one@catch.test")["owner_only"])
                 self.op("disable", "Alias")
             self.op("enroll", "First", "first@example.test")
             self.op("invite", "First", "first@example.test", 409)
