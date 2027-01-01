@@ -46,7 +46,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.25", page)
+        self.assertIn("Draft v0.26", page)
         self.assertNotIn("An encrypted archive also holds", page)
         self.assertIn("Older backups may contain deleted records", page)
         self.assertNotIn('class="fields"', page)
@@ -192,16 +192,29 @@ ticket.verified_browser ties url watermark.tip where""".split())
             self.assertIn(phrase, intro)
         search, post = page.split('<dl class="flow">', 1)[1].split("</dl>", 1)[0].split("<dt>When you post</dt>")
         self.assertIn("<dt>When you search</dt>", search)
-        self.assertIn("don’t publish your search", search)
+        self.assertIn("don’t publish your searches", search)
+        self.assertNotIn("host", search)
+        self.assertIn('href="https://lifespan.io/about-us/">Lifespan Research Institute</a> is a 501(c)(3) nonprofit', page)
+        protections = page.split('<h2 id="lri-protections">', 1)[1].split('<h2 id="limit-risk">', 1)[0]
+        self.assertEqual(re.findall(r"<h3>(.*?)</h3>", protections), [
+            "You can check our work", "What we do today",
+            "Where you still rely on us", "What we plan to improve"])
+        current, planned = protections.split("<h3>What we plan to improve</h3>")
+        for text in ("publicly available", "VERIFY.md", "encrypted recovery records",
+                     "Human review before publication is the default", "Render, processes incoming requests"):
+            self.assertIn(text, current)
+        for text in ("Independent security reviews", "Independent verification", "Regular recovery drills"):
+            self.assertIn(text, planned)
+            self.assertNotIn(text, current)
         self.assertIn("your post and your Swarm name", post)
         self.assertIn("public collection", post)
         for phrase in ("tree name", "Can LRI link my Swarm name to my email?</strong> Yes.",
                        "administrators with access", "We don’t publish your sign-in email",
                        "Expect errors and AI slop", "original study", "seven days",
-                       "Planned improvements", "mailto:support@lifespan.io", "our code",
+                       "What we plan to improve", "mailto:support@lifespan.io", "our code",
                        "blob/main/REVIEW.md", "blob/main/VERIFY.md", "mcp.longevityswarm.com/data.json",
                        "We can’t verify that it asked", "run your own copy", "your own security controls",
-                       "we run the Longevity Swarm", "save the terms in the Swarm database", "Does deleting my chat remove my post?",
+                       "We run the Longevity Swarm", "save the terms in the Swarm database", "Does deleting my chat remove my post?",
                        "One identifying detail", "What information does LRI keep?"):
             self.assertIn(phrase, page)
         questions = re.findall(r'<h2 id="([a-z-]+)">([^<]+[?])</h2>', page)
