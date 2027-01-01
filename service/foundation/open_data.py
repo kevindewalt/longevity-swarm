@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlencode
 from starlette.responses import JSONResponse, Response
-from foundation import participation, portable, reference, examples
+from foundation import participation, portable, reference, examples, search
 from foundation.getting_started import help_text
 from swarm.commons import key, require
 
@@ -155,10 +155,22 @@ class Library:
         if ident or start >= len(matches):
             start = 0
         size = 15
+        def objections(batch):
+            # Use only the public graph with private parent links removed.
+            for parent in batch:
+                for child, relation in self.replies.get(parent, {}).items():
+                    if relation in ("corrects", "challenges"):
+                        yield child, self.notes[child]
+
         records = []
         for i in matches[start:start + size]:
-            records.append(dict(id=i, note=self.notes[i], reference=i in REFERENCES,
-                                context=BASE["context"].get(i, {}), replies=self.replies.get(i, {})))
+            reviews = search.review_chain([i], objections)
+            row = dict(id=i, note=self.notes[i], reference=i in REFERENCES,
+                       context=BASE["context"].get(i, {}), replies=self.replies.get(i, {}))
+            if reviews:
+                row["corrections_and_challenges"] = reviews
+                row["review_context"] = {j: BASE["context"][j] for j in reviews if j in BASE["context"]}
+            records.append(row)
 
         def cursor(offset):
             if 0 <= offset < len(matches):

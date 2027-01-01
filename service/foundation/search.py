@@ -213,6 +213,37 @@ def _matches(db, groups, since, before, hide_archive, *, donated=False, oldest=F
     return sorted(found, reverse=not oldest)[:SIZE+1]
 
 
+def review_chain(matches, fetch):
+    """Follow corrections and challenges to each other, once per note."""
+    pending = list(matches)
+    visited = set(matches)
+    result = {}
+    while pending:
+        batch = pending[-200:]  # bound SQL parameters, not the number of replies
+        del pending[-len(batch):]
+        for ident, note in fetch(batch):
+            result[ident] = note
+            if ident not in visited:
+                visited.add(ident)
+                pending.append(ident)
+    return result
+
+
+def reviews(db, matches):
+    def fetch(batch):
+        terms = [tag(db, "objection:" + i) for i in batch]
+        slots = ",".join("?" for _ in terms)
+        rows = db.run(
+            "SELECT id,data FROM private_beta WHERE kind='note' AND seq IN "
+            f"(SELECT seq FROM swarm_terms WHERE term IN ({slots})) "
+            "AND NOT EXISTS (SELECT 1 FROM swarm_terms a WHERE a.seq=private_beta.seq AND a.term=?) "
+            "ORDER BY seq", (*terms, tag(db, "archive")))
+        for i, blob in rows:
+            yield i, db.decode("note", i, blob)
+
+    return review_chain(matches, fetch)
+
+
 def recent_challenges(db, matches, context):
     """One preview per target before a second. Preserve all replies by ID."""
     if not matches:

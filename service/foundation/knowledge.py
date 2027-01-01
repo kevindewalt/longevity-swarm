@@ -95,6 +95,8 @@ def read(db, actor, view="connected"):
     if searching or query.startswith("id "):
         objections, more_objections = search.recent_challenges(db, displayed, context)
         context.update(search.reading_context(db, objections))
+    reviews = search.reviews(db, {**displayed, **objections})
+    context.update(search.reading_context(db, reviews))
     if query == "changes":
         personal["since_confirmed_visit"] = changes
     if query == "mine":
@@ -129,7 +131,7 @@ def read(db, actor, view="connected"):
         edition=edition, collection_edition=state["edition"], notes=notes, related_summaries=related,
         leads=list(leads), prior_work=prior,
         literal_guide=literal_guide, literal_ids=literal_ids, literal_preview=literal_preview,
-        matched_forms=variants, recent_challenges=objections,
+        matched_forms=variants, recent_challenges=objections, corrections_and_challenges=reviews,
         more_challenges=more_objections, reading_context=context,
         total_notes=state["count"], returned=len(notes),
         view=view, next=following,
@@ -141,7 +143,7 @@ def read(db, actor, view="connected"):
             f"{citation_help}"
             'matched_forms shows alternate word forms. For literal words use find "calorie restriction" (all words, any order). '
             "When variants fill a page, literal_ids lists the first literal page. See literal_preview for up to four extra matches or pass literal_guide for all literal results. "
-            "Read recent_challenges alongside results. Preview of up to four objections to matches or their cited sources. "
+            "Read corrections_and_challenges alongside results, including disagreements about corrections. Check recent_challenges too. Preview of up to four objections to matches or their cited sources. "
             "Use replies <ID> for more_challenges IDs. These are claims to check, not verdicts. "
             "Find shows recent matches, plus up to twelve related_summaries from the starting collection by text or paper title. "
             "They can recur on later pages. Count IDs once. These summaries have no special authority. "

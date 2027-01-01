@@ -9,6 +9,7 @@ class Continuity(BetaHarness):
         super().setUp()
         self.store = Store(self.url, self.dsn, self.material)
         self.name, other = {
+            'test_correction_chain': ('Elm', 'Ash'),
             'test_research_scope': ('Willow', 'Larch'),
             'test_return_and_retry': ('Alder', 'Oak'),
             'test_older_work_and_challenges': ('Birch', 'Pine'),
@@ -30,6 +31,23 @@ class Continuity(BetaHarness):
                     parents=[dict(id=parent,relation=relation)], source_url='https://example.org/paper',
                     where='Table', report_new=True)
         return self.ask(token,'submit_note',args), args
+
+    def test_correction_chain(self):
+        original = self.contribute(self.a, self.q, 'Cobalt Orchard is raising funds')[0]['id']
+        fix = self.contribute(self.a, original, 'The round closed in June', 'corrects')[0]['id']
+        reply = self.contribute(self.b, fix, 'One tranche remains open', 'challenges')[0]['id']
+        other = self.contribute(self.b, original, 'Related project')[0]['id']
+        notes = self.client.get('/data.json').json()['notes']
+        expected = {i: notes[i] for i in [fix, reply]}
+        for path in ('/research?q=Cobalt%20Orchard', '/research?id='+original):
+            row, = self.client.get(path).json()['records']
+            self.assertEqual(row['note'], notes[original])
+            self.assertEqual(row['corrections_and_challenges'], expected)
+            self.assertEqual(row['replies'][other], 'uses')
+            self.assertNotIn(self.q, str(row))  # private parent
+        for guide in ('id '+original, 'find Cobalt Orchard', 'explore Cobalt Orchard'):
+            result = self.read(self.b, guide)
+            self.assertEqual(result['corrections_and_challenges'], expected)
 
     def test_return_and_retry(self):
         empty = self.read(self.b, 'return')
@@ -126,7 +144,10 @@ class Continuity(BetaHarness):
             self.assertIn(phrase, start)
         position = self.read(self.a, 'save visit')
         self.assertFalse(position['saved'])
-        self.assertIn('Refresh tools if shown', position['instructions'])
+        for text in (position['instructions'], self.read(self.a, 'account')['guidance'], start):
+            for phrase in ('Refresh tools if shown', 'existing connection', 'retry the original request',
+                           'Only saved=true', 'Only disconnected=true'):
+                self.assertIn(phrase, text)
         state = self.read(self.a, 'connected')
         self.assertEqual(state['your_credit'], self.name)
         self.assertFalse((private - {'your_credit', 'terms_current'}).intersection(state))
