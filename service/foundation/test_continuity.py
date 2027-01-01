@@ -139,6 +139,8 @@ class Continuity(BetaHarness):
                 self.assertFalse(private.intersection(result), view)
                 self.assertNotIn(self.name, result.get('instructions', ''))
         start = self.client.get('/start').text
+        self.assertIn('corrections_and_challenges', start)
+        self.assertIn('reopen the original record', start)
         for phrase in ('save them in the Swarm database', 'verify what our host logs',
                        'Only saved=true', 'Only disconnected=true', 'Refresh tools if shown'):
             self.assertIn(phrase, start)

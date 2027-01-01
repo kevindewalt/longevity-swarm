@@ -46,7 +46,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.27", page)
+        self.assertIn("Draft v0.28", page)
         self.assertNotIn("An encrypted archive also holds", page)
         self.assertIn("Older backups may contain deleted records", page)
         self.assertNotIn('class="fields"', page)
@@ -256,7 +256,7 @@ ticket.verified_browser ties url watermark.tip where""".split())
         prompt = page.split('id="starter-prompt"')[1].split("<blockquote>")[1].split("</blockquote>")[0]
         self.assertNotIn("<", prompt)
         self.assertEqual(prompt, (
-            "Read https://longevityswarm.com/security. Ask me how I use AI today and what I plan to do "
+            "Read https://longevityswarm.com/security. Ask in one plain chat message how I use AI today and what I plan to do "
             "in the Swarm. Wait for my reply. Compare my existing risks with what the Swarm adds. "
             "Suggest the simplest precaution in my usual chat and explain its limits. Keep it brief. "
             "Offer to check the public code and data. Don’t access private information or change anything."
