@@ -49,7 +49,7 @@ from foundation import evidence, feedback, integrity, metrics, participation_sta
 from foundation.domains import PUBLIC, endpoint, public_origin
 from foundation.getting_started import (
     CHATGPT_PLUGINS, CHATGPT_RETURN, CHATGPT_SETUP, CLAUDE_SETUP, MODEL_TIP, EARLIER_START, FIRST_CONNECT_START, LEGACY_START,
-    PREVIOUS_START, START_PATH, WELCOME_START, claude_install_url, help_text, other_apps,
+    PREVIOUS_START, REVISION_START, START_PATH, WELCOME_START, claude_install_url, help_text, other_apps,
 )
 from foundation.views import connect_notice, connection_confirmation, TASKS, daily_example, page
 from swarm.commons import require
@@ -426,7 +426,7 @@ def build(origin, public, dsn, material, ttl=3600, *, deliver=None, invite=None,
                                        answer_guidance=continuity.TERMS_HELP), ensure_ascii=False)
             return json.dumps(dict(operating_guide=operating_guide(origin)), ensure_ascii=False)
         if any(guide == base + path for base in (origin, store.origin)
-               for path in ("/start", START_PATH, WELCOME_START, PREVIOUS_START, FIRST_CONNECT_START, EARLIER_START, LEGACY_START)):
+               for path in (START_PATH, REVISION_START, WELCOME_START, PREVIOUS_START, FIRST_CONNECT_START, EARLIER_START, LEGACY_START)):
             guide = "connected"
         require(guide in ("daily public", "daily", "connected", "library", "all", "mine", "changes", "discussion", "questions", "findings", "summaries", "donations", "archive")
                 or guide.startswith(("more ", "id ", "find ", "findings ", "summaries ", "donations ", "within ", "disputes ", "replies ")), "Wrong collection. Stop.")

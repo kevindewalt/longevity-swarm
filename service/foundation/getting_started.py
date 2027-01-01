@@ -9,9 +9,9 @@ from urllib.parse import quote, urlencode
 
 from foundation.domains import PUBLIC, endpoint
 
-# The shared revision refreshes cached AI web reads. All links serve the current guide.
-START_PATH = "/start?rev=fdca114"
+START_PATH = "/start"
 # Preserve earlier invitation URLs in connected conversations too.
+REVISION_START = "/start?rev=fdca114"
 WELCOME_START = "/start?rev=welcome1"
 PREVIOUS_START = "/start?rev=connect2"
 FIRST_CONNECT_START = "/start?rev=connect1"
@@ -63,20 +63,10 @@ def help_text(origin):
 
 
 def starter(origin):
-    # One public guide. Include enough to connect even when the AI cannot fetch it.
-    server_path = endpoint(origin)[len(origin):] or "the site root"
-    return ("Welcome me to the Longevity Swarm. Tell me briefly how my AI can help cure aging. "
-            "Check my connection. Show the five choices only after a successful Swarm read. "
-            "Otherwise give me all the steps in one reply for my app. Recheck here when I say Done. "
-            "If the guide won’t open, use only my app’s steps. "
-            "ChatGPT: show each URL in its own plain code block, never as a link. "
-            "Have me open chatgpt.com/plugins in a separate browser tab with the same account, Add → Add custom MCP server. "
-            f"Name: {TAB}. Give me the Server URL (replace /start with {server_path}), OAuth, "
-            "then Create as a plugin if I accept the warning. "
-            f"Claude: give me a clickable link to {CLAUDE_SETUP} on the /start site. Tell me to review and add the connector in Claude, then choose Connect if prompted. "
-            "For either app, have me enter my email and verification code on the Swarm page and finish connecting. Never ask for the code in chat. "
-            "Tell me to return and say Done. "
-            f"Follow {origin}{START_PATH}")
+    return ("Welcome me to the Longevity Swarm with the guide’s short greeting about curing aging. "
+            "Check my connection and show my choices if connected. "
+            "Otherwise give me all the steps in one reply, using the guide’s exact setup instructions for my app. "
+            f"Recheck here when I say Done. Follow {origin}{START_PATH}")
 
 
 def guide(app):

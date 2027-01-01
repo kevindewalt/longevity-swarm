@@ -25,16 +25,15 @@ class Handoff(unittest.TestCase):
     url = PUBLIC
 
     def test_one_starter_with_early_model_advice(self):
-        # Principles 2, 5 and 6. One shared prompt works even when the guide is unavailable.
+        # Principles 2, 5 and 6. Keep the invitation short. The guide holds the app-specific steps.
         from foundation.invitations import render_invitation
         prompt = starter(PUBLIC)
-        self.assertTrue(prompt.endswith(PUBLIC + "/start?rev=fdca114"))
-        for cue in ("cure aging", "successful Swarm read", "only my app’s steps", "chatgpt.com/plugins",
-                    "plain code block, never as a link", "same account", "return and say Done",
-                    "Add custom MCP server", "replace /start with the site root", "OAuth", "Create as a plugin",
-                    "link to /connect/claude", "have me enter my email and verification code on the Swarm page", "Never ask for the code in chat"):
-            self.assertIn(cue, prompt)
-        self.assertNotIn(PUBLIC + "/mcp", prompt)
+        self.assertEqual(prompt, (
+            "Welcome me to the Longevity Swarm with the guide’s short greeting about curing aging. "
+            "Check my connection and show my choices if connected. "
+            "Otherwise give me all the steps in one reply, using the guide’s exact setup instructions for my app. "
+            f"Recheck here when I say Done. Follow {PUBLIC}/start"
+        ))
         tip = "If you have a choice, use the best thinking model available to you."
         invitation = render_invitation(PUBLIC)
         for surface in (invitation["html"], invitation["text"]):
