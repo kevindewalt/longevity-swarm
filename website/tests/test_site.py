@@ -46,7 +46,7 @@ class PublicSite(unittest.TestCase):
         page = self.get("/security")
         self.assertEqual(page, self.get("/security/"))
         self.assertIn('href="https://longevityswarm.com/security"', page)
-        self.assertIn("Draft v0.23", page)
+        self.assertIn("Draft v0.24", page)
         self.assertNotIn("An encrypted archive also holds", page)
         self.assertIn("Older backups may contain deleted records", page)
         self.assertNotIn('class="fields"', page)
@@ -170,7 +170,7 @@ ticket.verified_browser ties url watermark.tip where""".split())
             self.assertIn(f"<{tag}>About Swarm Privacy and Security</{tag}>", page)
         self.assertIn("can follow up by email", page)
         self.assertNotIn("without your Swarm name", page)
-        self.assertIn('<time datetime="2026-12-31">December 31, 2026</time>', page)
+        self.assertIn('<time datetime="2027-01-01">January 1, 2027</time>', page)
         self.assertEqual(page.count("<h2"), 6)
         intro = page.split('<nav aria-label="Security questions">', 1)[0]
         opening, summary = intro.split("</h1>", 1)[1].split("<h2>In summary</h2>", 1)
@@ -235,24 +235,19 @@ ticket.verified_browser ties url watermark.tip where""".split())
         self.assertEqual(page.count("<blockquote>"), 1)
         prompt = page.split('id="starter-prompt"')[1].split("<blockquote>")[1].split("</blockquote>")[0]
         self.assertNotIn("<", prompt)
-        version = re.search(r"Draft v([0-9.]+)", page)[1]
-        for route in ("security", "data-model"):
-            path = f"/{route}?v={version}"
-            self.assertIn("https://longevityswarm.com" + path, prompt)
-            self.assertIn("Draft v" + version, self.get(path))
-        self.assertIn("version printed on the page", prompt)
-        self.assertIn("paste the current policy", prompt)
-        self.assertEqual(re.findall(r"https://[a-z./-]+[a-z]", prompt), [
-            "https://longevityswarm.com/security", "https://longevityswarm.com/data-model",
-            "https://mcp.longevityswarm.com/version", "https://github.com/kevindewalt/longevity-swarm",
-            "https://mcp.longevityswarm.com/questions.txt"])
-        steps = ["Ask one short question", "Wait for my answer", "Don’t use memories",
-                 "what my AI could pass along", "Say if you can’t tell", "private giving plans", "one precaution",
-                 "without changing settings", "Offer to check", "Only if I say yes",
-                 "https://mcp.longevityswarm.com/version", "raw GitHub source",
-                 "exact commit it reports, never main", "what you couldn’t verify", "Don’t request browser access"]
-        positions = [prompt.index(step) for step in steps]
-        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(prompt, (
+            "Read https://longevityswarm.com/security. Ask me one question in chat about how I use AI now "
+            "and what I’d do in the Swarm. Wait for my reply. Using only my answer and the policy, "
+            "explain my added risk in about 60 words. Suggest one precaution and offer to check the public "
+            "code and data. Don’t access private information or change anything."
+        ))
+        # Optional verification belongs outside the text the participant copies.
+        check = page.split("</blockquote>", 1)[1].split("</details>", 1)[0]
+        for term in ("can’t read this page", "/data-model", "https://mcp.longevityswarm.com/version",
+                     "https://github.com/kevindewalt/longevity-swarm", "at that exact commit",
+                     "https://mcp.longevityswarm.com/questions.txt", "without opening your accounts",
+                     "alone can’t prove"):
+            self.assertIn(term, check)
         self.assertNotRegex(page, r"(?i)<(script|form|iframe)\b")
         for obsolete in ("browser review", "private preview", "sharing decisions", "The review window lasts", "Last version read.", "as the operator.",
                          "Public record", "Your AI provider may keep your chat.",
